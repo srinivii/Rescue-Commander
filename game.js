@@ -25,8 +25,8 @@ const incidents = [
     x: 690,
     y: 330,
     color: "#ff766c",
-    label: "RESCUE SITE",
-    detail: "EASTBANK 04",
+    label: "FLOOD RESCUE",
+    detail: "P1 · EASTBANK 04",
     icon: "!",
     title: "Eastbank Flood Rescue",
     category: "FLOOD RESPONSE",
@@ -41,14 +41,15 @@ const incidents = [
     openRequests: "06",
     conditionLabel: "WATER LEVEL",
     conditionValue: "RISING",
+    requirements: ["Swift-water rescue", "Evacuation boat", "Medical support"],
   },
   {
     id: "riverside-distress",
     x: 175,
     y: 410,
-    color: "#ff766c",
-    label: "DISTRESS CALL",
-    detail: "RIVERSIDE 02",
+    color: "#f19a64",
+    label: "WATER RESCUE",
+    detail: "P2 · RIVERSIDE 02",
     icon: "!",
     title: "Riverside Distress Call",
     category: "WATER RESCUE",
@@ -63,14 +64,15 @@ const incidents = [
     openRequests: "01",
     conditionLabel: "RIVER LEVEL",
     conditionValue: "HIGH",
+    requirements: ["Swift-water team", "Life jackets", "Two-person pickup"],
   },
   {
     id: "mill-road-fire",
     x: 1020,
     y: 365,
-    color: "#f19a64",
+    color: "#ff766c",
     label: "FIRE ALERT",
-    detail: "MILL ROAD 03",
+    detail: "P1 · MILL ROAD 03",
     icon: "F",
     title: "Mill Road Structure Fire",
     category: "STRUCTURE FIRE",
@@ -85,6 +87,53 @@ const incidents = [
     openRequests: "03",
     conditionLabel: "FIRE STATUS",
     conditionValue: "ACTIVE",
+    requirements: ["Fire crew", "Thermal search", "Medical standby"],
+  },
+  {
+    id: "south-clinic-evacuation",
+    x: 650,
+    y: 125,
+    color: "#f19a64",
+    label: "MEDICAL",
+    detail: "P2 · SOUTH CLINIC",
+    icon: "+",
+    title: "South Clinic Evacuation",
+    category: "MEDICAL EVACUATION",
+    code: "NR-2060",
+    priority: "P2",
+    severity: "HIGH",
+    summary: "Flooding has delayed a clinic transfer. Patients need urgent assisted transport.",
+    report: "Patients at the south clinic need assisted evacuation as access routes flood.",
+    location: "South Clinic, Southbank",
+    grid: "Southbank District · Grid 06-SE",
+    peopleAtRisk: "06",
+    openRequests: "02",
+    conditionLabel: "ACCESS",
+    conditionValue: "FLOODED",
+    requirements: ["Ambulance", "Medical team", "Priority transport"],
+  },
+  {
+    id: "north-access-collapse",
+    x: 150,
+    y: 190,
+    color: "#f4bd63",
+    label: "ROAD BLOCKED",
+    detail: "P3 · NORTH ACCESS",
+    icon: "X",
+    title: "North Access Road Collapse",
+    category: "ROAD COLLAPSE",
+    code: "NR-2063",
+    priority: "P3",
+    severity: "MODERATE",
+    summary: "A road collapse has cut off the north access route. No injuries are confirmed.",
+    report: "North Access is blocked by a partial road collapse. Check for trapped occupants and clear a route.",
+    location: "North Access & Ridge Road",
+    grid: "North River District · Grid 02-N",
+    peopleAtRisk: "05",
+    openRequests: "01",
+    conditionLabel: "ROAD STATUS",
+    conditionValue: "BLOCKED",
+    requirements: ["Heavy rescue", "Debris clearance", "Route survey"],
   },
 ];
 
@@ -95,36 +144,59 @@ const rescueZones = [
 
 const units = [
   {
-    id: "rescue-alpha",
-    name: "Rescue Alpha",
-    specialty: "Water rescue",
-    status: "EN ROUTE",
-    x: 500,
-    y: 425,
-    color: "#7cc99a",
-    label: "UNIT R1",
-    icon: "R",
-  },
-  {
-    id: "medical-two",
-    name: "Medical Two",
-    specialty: "Medics",
-    status: "STAGED",
-    x: 500,
+    id: "medical-team",
+    name: "Medical Team",
+    teamType: "MEDICAL",
+    specialty: "Medical response",
+    capabilities: ["Triage", "Stabilization", "Medical transport"],
+    availability: "AVAILABLE",
+    dispatchable: true,
+    x: 430,
     y: 130,
     color: "#65c8bd",
-    label: "UNIT M2",
+    label: "MEDICAL",
     icon: "M",
   },
   {
-    id: "search-unit-three",
-    name: "Search Unit 3",
+    id: "fire-rescue-team",
+    name: "Fire Rescue Team",
+    teamType: "FIRE",
+    specialty: "Fire rescue",
+    capabilities: ["Fire suppression", "Extrication", "Hazard control"],
+    availability: "STAGED",
+    dispatchable: true,
+    x: 500,
+    y: 425,
+    color: "#ff766c",
+    label: "FIRE RESCUE",
+    icon: "F",
+  },
+  {
+    id: "disaster-response-team",
+    name: "Disaster Response Team",
+    teamType: "DISASTER",
+    specialty: "Disaster response",
+    capabilities: ["Debris clearance", "Route restoration", "Emergency logistics"],
+    availability: "ON CALL",
+    dispatchable: true,
+    x: 600,
+    y: 470,
+    color: "#f4bd63",
+    label: "DISASTER RESPONSE",
+    icon: "D",
+  },
+  {
+    id: "search-rescue-team",
+    name: "Search & Rescue Team",
+    teamType: "SEARCH",
     specialty: "Search & rescue",
-    status: "ACTIVE",
+    capabilities: ["Thermal search", "Technical rescue", "Missing-person tracking"],
+    availability: "DEPLOYED",
+    dispatchable: false,
     x: 900,
     y: 490,
     color: "#80aef2",
-    label: "UNIT S3",
+    label: "SEARCH & RESCUE",
     icon: "S",
   },
 ];
@@ -449,6 +521,7 @@ function setText(selector, text) {
 
 function renderDashboard() {
   const selectedIncident = getIncident(selectedIncidentId);
+  setText("#incident-total", `${String(incidents.length).padStart(2, "0")} ACTIVE LOCATIONS`);
   setText("#incident-category", selectedIncident.category);
   setText("#incident-title", selectedIncident.title);
   setText("#incident-summary", selectedIncident.summary);
@@ -462,6 +535,18 @@ function renderDashboard() {
   setText("#requests-open", selectedIncident.openRequests);
   setText("#condition-label", selectedIncident.conditionLabel);
   setText("#condition-value", selectedIncident.conditionValue);
+
+  const requirementList = document.querySelector("#incident-requirements");
+  if (!(requirementList instanceof HTMLElement)) {
+    throw new Error("The incident requirements list is missing from the command panel.");
+  }
+  requirementList.replaceChildren(...selectedIncident.requirements.map((requirement) => {
+    const chip = document.createElement("span");
+    chip.className = "requirement-chip";
+    chip.textContent = requirement;
+    return chip;
+  }));
+  setText("#requirement-count", `${selectedIncident.requirements.length} REQUIRED`);
 
   const priorityCard = document.querySelector(".incident-priority");
   const locationIcon = document.querySelector(".location-icon");
@@ -481,13 +566,19 @@ function renderDashboard() {
     const incident = getIncident(option.dataset.incidentId);
     const assignedCount = units.filter((unit) => unit.assignedIncidentId === incident.id).length;
     const count = option.querySelector(`[data-incident-count="${incident.id}"]`);
+    const priority = option.querySelector(".option-code b");
     if (!(count instanceof HTMLElement)) {
       throw new Error(`The assignment count for "${incident.id}" is missing.`);
     }
+    if (!(priority instanceof HTMLElement)) {
+      throw new Error(`The priority indicator for "${incident.id}" is missing.`);
+    }
 
     option.classList.toggle("is-selected", incident.id === selectedIncident.id);
+    option.dataset.severity = incident.severity;
     option.setAttribute("aria-pressed", String(incident.id === selectedIncident.id));
     count.textContent = `${assignedCount} ${assignedCount === 1 ? "UNIT" : "UNITS"}`;
+    priority.textContent = incident.priority;
   });
 
   units.forEach((unit) => {
@@ -504,11 +595,30 @@ function renderDashboard() {
       throw new Error(`The response team details for "${unit.id}" are incomplete.`);
     }
 
-    const status = assignedIncident ? `Assigned · ${assignedIncident.title}` : `${unit.specialty} · ${unit.status.toLowerCase()}`;
-    details.textContent = status;
-    state.textContent = assignedHere ? "ASSIGNED" : assignedIncident ? "OTHER CALL" : unit.status;
-    state.classList.toggle("state-unavailable", Boolean(assignedIncident && !assignedHere));
+    details.textContent = assignedIncident
+      ? `${unit.capabilities.slice(0, 2).join(" · ")} · ${assignedIncident.title}`
+      : unit.capabilities.join(" · ");
+    state.textContent = assignedHere
+      ? "ASSIGNED"
+      : assignedIncident
+        ? "OTHER CALL"
+        : unit.availability;
+    state.className = "team-state";
+    if (assignedHere) {
+      state.classList.add("state-ready");
+    } else if (assignedIncident) {
+      state.classList.add("state-unavailable");
+    } else if (unit.availability === "AVAILABLE") {
+      state.classList.add("state-ready");
+    } else if (unit.availability === "STAGED") {
+      state.classList.add("state-enroute");
+    } else if (unit.availability === "ON CALL") {
+      state.classList.add("state-limited");
+    } else {
+      state.classList.add("state-deployed");
+    }
     button.classList.toggle("is-assigned", assignedHere);
+    button.classList.toggle("is-unavailable", !unit.dispatchable && !assignedIncident);
     button.setAttribute("aria-pressed", String(assignedHere));
     button.setAttribute(
       "aria-label",
@@ -516,12 +626,14 @@ function renderDashboard() {
         ? `${unit.name}, assigned to ${selectedIncident.title}. Click to unassign.`
         : assignedIncident
           ? `${unit.name}, assigned to ${assignedIncident.title}. Click to reassign to ${selectedIncident.title}.`
-          : `${unit.name}, available. Click to assign to ${selectedIncident.title}.`,
+          : unit.dispatchable
+            ? `${unit.name}, ${unit.availability.toLowerCase()}. Capabilities: ${unit.capabilities.join(", ")}. Click to assign to ${selectedIncident.title}.`
+            : `${unit.name}, currently deployed and unavailable. Capabilities: ${unit.capabilities.join(", ")}.`,
     );
   });
 
-  const availableCount = units.filter((unit) => !unit.assignedIncidentId).length;
-  setText("#team-total", `${availableCount} FREE / ${units.length}`);
+  const availableCount = units.filter((unit) => unit.dispatchable && !unit.assignedIncidentId).length;
+  setText("#team-total", `${availableCount} READY / ${units.length}`);
   setText("#assignment-feedback", assignmentFeedback);
 
   const selectedAssignments = units.filter((unit) => unit.assignedIncidentId === selectedIncident.id).length;
@@ -572,6 +684,13 @@ function assignUnit(unitId) {
   }
 
   const selectedIncident = getIncident(selectedIncidentId);
+  if (!unit.dispatchable && !unit.assignedIncidentId) {
+    assignmentFeedback = `${unit.name} is currently deployed and unavailable for reassignment.`;
+    renderDashboard();
+    drawMap();
+    return;
+  }
+
   if (unit.assignedIncidentId === selectedIncident.id) {
     unit.assignedIncidentId = null;
     assignmentFeedback = `${unit.name} removed from ${selectedIncident.title}.`;

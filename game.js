@@ -19,6 +19,17 @@ const map = {
   height: 800,
 };
 
+const incidents = [
+  { x: 690, y: 330, color: "#ff766c", label: "RESCUE SITE", detail: "EASTBANK 04", icon: "!" },
+  { x: 175, y: 410, color: "#ff766c", label: "DISTRESS CALL", detail: "RIVERSIDE 02", icon: "!" },
+  { x: 1020, y: 365, color: "#f19a64", label: "FIRE ALERT", detail: "MILL ROAD 03", icon: "F" },
+];
+
+const rescueZones = [
+  { x: 340, y: 250, radiusX: 92, radiusY: 72, color: "#f4bd63", label: "STAGING ZONE" },
+  { x: 1000, y: 150, radiusX: 90, radiusY: 68, color: "#65c8bd", label: "SAFE ZONE" },
+];
+
 function drawRoad(points, width) {
   context.beginPath();
   context.moveTo(points[0][0], points[0][1]);
@@ -36,6 +47,51 @@ function drawRoad(points, width) {
   context.setLineDash([12, 14]);
   context.stroke();
   context.setLineDash([]);
+}
+
+function drawRoute(points, color, lineWidth = 3) {
+  context.beginPath();
+  context.moveTo(points[0][0], points[0][1]);
+  points.slice(1).forEach(([x, y]) => context.lineTo(x, y));
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  context.strokeStyle = "rgba(12, 27, 33, 0.72)";
+  context.lineWidth = lineWidth + 8;
+  context.stroke();
+  context.setLineDash([10, 10]);
+  context.strokeStyle = color;
+  context.lineWidth = lineWidth;
+  context.stroke();
+  context.setLineDash([]);
+}
+
+function drawRescueZone({ x, y, radiusX, radiusY, color, label }) {
+  const uiScale = Math.max(1, Math.min(2.4, 840 / canvas.getBoundingClientRect().width));
+
+  context.save();
+  context.beginPath();
+  context.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
+  context.fillStyle = `${color}12`;
+  context.fill();
+  context.setLineDash([10, 8]);
+  context.strokeStyle = `${color}a8`;
+  context.lineWidth = 2;
+  context.stroke();
+  context.setLineDash([]);
+
+  context.font = `700 ${9 * uiScale}px ui-monospace, monospace`;
+  const labelWidth = context.measureText(label).width + 16 * uiScale;
+  const labelX = x - labelWidth / 2;
+  const labelY = y + radiusY + 9 * uiScale;
+  context.fillStyle = "rgba(13, 26, 32, 0.86)";
+  context.beginPath();
+  context.roundRect(labelX, labelY, labelWidth, 18 * uiScale, 4 * uiScale);
+  context.fill();
+  context.fillStyle = color;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(label, x, labelY + 9 * uiScale);
+  context.restore();
 }
 
 function drawMarker({ x, y, color, label, detail, icon }) {
@@ -200,26 +256,28 @@ function drawMap() {
   context.closePath();
   context.fill();
   context.stroke();
+  context.fillStyle = "rgba(241, 134, 89, 0.12)";
+  context.strokeStyle = "rgba(241, 154, 100, 0.78)";
+  context.beginPath();
+  context.moveTo(930, 285);
+  context.lineTo(1067, 270);
+  context.lineTo(1120, 345);
+  context.lineTo(1083, 425);
+  context.lineTo(958, 431);
+  context.lineTo(914, 363);
+  context.closePath();
+  context.fill();
+  context.stroke();
   context.setLineDash([]);
 
-  context.beginPath();
-  context.moveTo(340, 250);
-  context.lineTo(465, 278);
-  context.lineTo(560, 298);
-  context.lineTo(675, 322);
-  context.strokeStyle = "rgba(255, 197, 101, 0.15)";
-  context.lineWidth = 13;
-  context.stroke();
-  context.setLineDash([9, 9]);
-  context.strokeStyle = "#f4c56f";
-  context.lineWidth = 3;
-  context.stroke();
-  context.setLineDash([]);
+  drawRoute([[340, 250], [465, 278], [560, 298], [675, 322]], "#f4c56f");
+  drawRoute([[900, 490], [948, 444], [985, 403], [1020, 365]], "#8dcfc0", 2);
 
   context.font = "600 11px ui-monospace, monospace";
   context.fillStyle = "rgba(193, 212, 189, 0.48)";
   context.fillText("MILL ROAD", 400, 333);
   context.fillText("EASTBANK AVE", 840, 236);
+  context.fillText("WAREHOUSE DISTRICT", 930, 500);
   context.fillStyle = "rgba(161, 206, 204, 0.7)";
   context.save();
   context.translate(205, 535);
@@ -227,11 +285,12 @@ function drawMap() {
   context.fillText("NORTH RIVER", 0, 0);
   context.restore();
 
+  rescueZones.forEach(drawRescueZone);
   drawMarker({ x: 340, y: 250, color: "#f4bd63", label: "COMMAND", detail: "FIELD HQ", icon: "C" });
-  drawMarker({ x: 690, y: 330, color: "#ff766c", label: "RESCUE SITE", detail: "EASTBANK 04", icon: "!" });
   drawMarker({ x: 1000, y: 150, color: "#65c8bd", label: "MEDICAL", detail: "SAFE SHELTER", icon: "+" });
   drawMarker({ x: 500, y: 425, color: "#7cc99a", label: "UNIT R1", detail: "EN ROUTE", icon: "R" });
   drawMarker({ x: 900, y: 490, color: "#80aef2", label: "UNIT S3", detail: "SEARCH TEAM", icon: "S" });
+  incidents.forEach(drawMarker);
 
   context.strokeStyle = "rgba(219, 232, 209, 0.42)";
   context.lineWidth = 1;

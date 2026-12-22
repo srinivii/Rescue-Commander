@@ -460,19 +460,19 @@ h1 {
   color: var(--red);
 }
 
-.marker-command {
-  background: var(--amber);
-  color: var(--amber);
+.marker-fire {
+  background: #f19a64;
+  color: #f19a64;
+}
+
+.marker-zone {
+  background: var(--teal);
+  color: var(--teal);
 }
 
 .marker-unit {
   background: #7cc99a;
   color: #7cc99a;
-}
-
-.marker-shelter {
-  background: var(--teal);
-  color: var(--teal);
 }
 
 .legend-route {

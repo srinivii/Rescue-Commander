@@ -552,7 +552,7 @@ function findIncidentAt(clientX, clientY) {
   }
 
   let closestIncident = null;
-  let closestDistance = 32;
+  let closestDistance = 46;
   incidents.forEach((incident) => {
     const markerX = bounds.left + (incident.x / map.width) * bounds.width;
     const markerY = bounds.top + (incident.y / map.height) * bounds.height;

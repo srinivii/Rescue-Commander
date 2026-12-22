@@ -495,7 +495,7 @@ function drawMap() {
       y: unit.y,
       color: unit.color,
       label: unit.label,
-      detail: assignedIncident ? `TO ${assignedIncident.code}` : unit.status,
+      detail: assignedIncident ? `TO ${assignedIncident.code}` : unit.availability,
       icon: unit.icon,
     });
   });
@@ -511,7 +511,7 @@ function drawMap() {
 const resizeObserver = new ResizeObserver(drawMap);
 resizeObserver.observe(canvas);
 
-let assignmentFeedback = "Select an incident, then click a response team to assign it.";
+let assignmentFeedback = "Start with priority 01, then assign an available team with a suitable match.";
 
 function getIncident(incidentId) {
   const incident = incidents.find((item) => item.id === incidentId);
@@ -734,7 +734,6 @@ function renderDashboard() {
   setText("#team-total", `${availableCount} DISPATCHABLE / ${units.length}`);
   setText("#assignment-feedback", assignmentFeedback);
 
-  const selectedAssignments = units.filter((unit) => unit.assignedIncidentId === selectedIncident.id).length;
   setText(
     "#action-title",
     coveredTeamTypes === requiredTeamMatch.length
@@ -755,7 +754,7 @@ function selectIncident(incidentId) {
   const incident = getIncident(incidentId);
   selectedIncidentId = incident.id;
   const rank = getPriorityQueue().findIndex((item) => item.id === incident.id) + 1;
-  assignmentFeedback = `Priority ${String(rank).padStart(2, "0")} · ${incident.priority} · ${incident.title}. Check team matches before dispatch.`;
+  assignmentFeedback = `Priority ${String(rank).padStart(2, "0")} · ${incident.priority} · ${incident.title}. Cover higher-priority calls first and check team matches.`;
   renderDashboard();
   drawMap();
 }

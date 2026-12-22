@@ -163,14 +163,14 @@
 
       <section class="incident-heading" aria-labelledby="incident-title">
         <div class="incident-title-group">
-          <div class="incident-kicker"><span class="pulse-dot" aria-hidden="true"></span> ACTIVE INCIDENT <span class="kicker-divider">/</span> FLOOD RESPONSE</div>
-          <h1 id="incident-title">North River District</h1>
-          <p class="incident-summary">Flash flooding reported across the east bank. Rescue teams are coordinating evacuations.</p>
+          <div class="incident-kicker"><span class="pulse-dot" aria-hidden="true"></span> ACTIVE INCIDENT <span class="kicker-divider">/</span> <span id="incident-category">FLOOD RESPONSE</span></div>
+          <h1 id="incident-title">Eastbank Flood Rescue</h1>
+          <p class="incident-summary" id="incident-summary">Flash flooding reported across the east bank. Rescue teams are coordinating evacuations.</p>
         </div>
         <div class="incident-priority">
           <span class="priority-label">INCIDENT PRIORITY</span>
-          <strong><span aria-hidden="true"></span> CRITICAL</strong>
-          <small>INCIDENT ID <b>NR-2048</b></small>
+          <strong><span aria-hidden="true"></span> <span id="incident-severity">CRITICAL</span></strong>
+          <small>INCIDENT ID <b id="incident-code">NR-2048</b></small>
         </div>
       </section>
 
@@ -186,7 +186,7 @@
             <div class="map-readout"><span>GRID</span> 04-NR <span class="toolbar-separator" aria-hidden="true"></span><span>UPDATED</span> 14:32 UTC</div>
           </div>
           <div class="map-viewport">
-            <canvas id="game-canvas" aria-label="Emergency response map showing roads, buildings, two rescue zones, multiple rescue calls, a fire alert, and response teams">
+            <canvas id="game-canvas" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" aria-label="Interactive emergency response map. Click an incident marker to select it, or use arrow keys to cycle through incidents.">
               Your browser does not support the map display. See the incident and team details alongside this map.
             </canvas>
             <div class="map-compass" aria-label="Map north"><span>N</span><b aria-hidden="true">↑</b></div>
@@ -206,37 +206,55 @@
           <section class="dispatch-card incident-card" aria-labelledby="dispatch-title">
             <div class="card-heading">
               <div><p class="section-eyebrow">INCIDENT COMMAND</p><h2 id="dispatch-title">Situation report</h2></div>
-              <span class="priority-pill">P1</span>
+              <span class="priority-pill" id="incident-priority">P1</span>
             </div>
-            <p class="report-copy">Water levels rising near Eastbank and Mill Road. Multiple residents require assistance.</p>
-            <div class="report-location"><span class="location-icon" aria-hidden="true">⌖</span><span><strong>Eastbank &amp; Mill Road</strong><small>North River District · Grid 04-NR</small></span></div>
+            <p class="report-copy" id="incident-report">Flash flooding is moving across the east bank. Rescue requests are active near Mill Road.</p>
+            <div class="incident-picker" role="group" aria-label="Select an emergency location">
+              <button class="incident-option is-selected" type="button" data-incident-id="eastbank-flood" aria-pressed="true">
+                <span class="option-code">01 <i></i> FLOOD</span><strong>EASTBANK</strong><small data-incident-count="eastbank-flood">0 UNITS</small>
+              </button>
+              <button class="incident-option" type="button" data-incident-id="riverside-distress" aria-pressed="false">
+                <span class="option-code">02 <i></i> RESCUE</span><strong>RIVERSIDE</strong><small data-incident-count="riverside-distress">0 UNITS</small>
+              </button>
+              <button class="incident-option" type="button" data-incident-id="mill-road-fire" aria-pressed="false">
+                <span class="option-code">03 <i></i> FIRE</span><strong>MILL ROAD</strong><small data-incident-count="mill-road-fire">0 UNITS</small>
+              </button>
+            </div>
+            <div class="report-location"><span class="location-icon" aria-hidden="true">⌖</span><span><strong id="incident-location">Eastbank &amp; Mill Road</strong><small id="incident-grid">North River District · Grid 04-NR</small></span></div>
             <div class="report-stats">
-              <div><span>PEOPLE AT RISK</span><strong>24</strong></div>
-              <div><span>OPEN REQUESTS</span><strong class="stat-alert">06</strong></div>
-              <div><span>WATER LEVEL</span><strong>RISING</strong></div>
+              <div><span>PEOPLE AT RISK</span><strong id="people-at-risk">24</strong></div>
+              <div><span>OPEN REQUESTS</span><strong id="requests-open" class="stat-alert">06</strong></div>
+              <div><span id="condition-label">WATER LEVEL</span><strong id="condition-value">RISING</strong></div>
             </div>
           </section>
 
           <section class="dispatch-card teams-card" aria-labelledby="teams-title">
             <div class="card-heading">
               <div><p class="section-eyebrow">FIELD DEPLOYMENT</p><h2 id="teams-title">Response teams</h2></div>
-              <span class="team-total">03 UNITS</span>
+              <span class="team-total" id="team-total">03 AVAILABLE</span>
             </div>
+            <p class="assignment-feedback" id="assignment-feedback" aria-live="polite">Select an incident, then click a response team to assign it.</p>
             <ul class="team-list">
-              <li class="team-row">
-                <span class="team-avatar avatar-amber" aria-hidden="true">R1</span>
-                <span class="team-details"><strong>Rescue Alpha</strong><small>Water rescue · En route</small></span>
-                <span class="team-state state-enroute">EN ROUTE</span>
+              <li>
+                <button class="team-row" type="button" data-unit-id="rescue-alpha" aria-pressed="false">
+                  <span class="team-avatar avatar-amber" aria-hidden="true">R1</span>
+                  <span class="team-details"><strong>Rescue Alpha</strong><small>Water rescue · En route</small></span>
+                  <span class="team-state state-enroute">EN ROUTE</span>
+                </button>
               </li>
-              <li class="team-row">
-                <span class="team-avatar avatar-teal" aria-hidden="true">M2</span>
-                <span class="team-details"><strong>Medical Two</strong><small>Medics · Staging area</small></span>
-                <span class="team-state state-ready">STAGED</span>
+              <li>
+                <button class="team-row" type="button" data-unit-id="medical-two" aria-pressed="false">
+                  <span class="team-avatar avatar-teal" aria-hidden="true">M2</span>
+                  <span class="team-details"><strong>Medical Two</strong><small>Medics · Staging area</small></span>
+                  <span class="team-state state-ready">STAGED</span>
+                </button>
               </li>
-              <li class="team-row">
-                <span class="team-avatar avatar-blue" aria-hidden="true">S3</span>
-                <span class="team-details"><strong>Search Unit 3</strong><small>Search &amp; rescue · Deployed</small></span>
-                <span class="team-state state-deployed">ACTIVE</span>
+              <li>
+                <button class="team-row" type="button" data-unit-id="search-unit-three" aria-pressed="false">
+                  <span class="team-avatar avatar-blue" aria-hidden="true">S3</span>
+                  <span class="team-details"><strong>Search Unit 3</strong><small>Search &amp; rescue · Deployed</small></span>
+                  <span class="team-state state-deployed">ACTIVE</span>
+                </button>
               </li>
             </ul>
           </section>

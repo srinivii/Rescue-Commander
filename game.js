@@ -20,15 +20,116 @@ const map = {
 };
 
 const incidents = [
-  { x: 690, y: 330, color: "#ff766c", label: "RESCUE SITE", detail: "EASTBANK 04", icon: "!" },
-  { x: 175, y: 410, color: "#ff766c", label: "DISTRESS CALL", detail: "RIVERSIDE 02", icon: "!" },
-  { x: 1020, y: 365, color: "#f19a64", label: "FIRE ALERT", detail: "MILL ROAD 03", icon: "F" },
+  {
+    id: "eastbank-flood",
+    x: 690,
+    y: 330,
+    color: "#ff766c",
+    label: "RESCUE SITE",
+    detail: "EASTBANK 04",
+    icon: "!",
+    title: "Eastbank Flood Rescue",
+    category: "FLOOD RESPONSE",
+    code: "NR-2048",
+    priority: "P1",
+    severity: "CRITICAL",
+    summary: "Flash flooding reported across the east bank. Rescue teams are coordinating evacuations.",
+    report: "Flash flooding is moving across the east bank. Rescue requests are active near Mill Road.",
+    location: "Eastbank & Mill Road",
+    grid: "North River District · Grid 04-NR",
+    peopleAtRisk: "24",
+    openRequests: "06",
+    conditionLabel: "WATER LEVEL",
+    conditionValue: "RISING",
+  },
+  {
+    id: "riverside-distress",
+    x: 175,
+    y: 410,
+    color: "#ff766c",
+    label: "DISTRESS CALL",
+    detail: "RIVERSIDE 02",
+    icon: "!",
+    title: "Riverside Distress Call",
+    category: "WATER RESCUE",
+    code: "NR-2051",
+    priority: "P2",
+    severity: "HIGH",
+    summary: "Two people are stranded near the westbank river access. A rescue unit is required.",
+    report: "Two people are cut off by fast-moving water at the riverside access.",
+    location: "Westbank River Access",
+    grid: "North River District · Grid 03-NW",
+    peopleAtRisk: "02",
+    openRequests: "01",
+    conditionLabel: "RIVER LEVEL",
+    conditionValue: "HIGH",
+  },
+  {
+    id: "mill-road-fire",
+    x: 1020,
+    y: 365,
+    color: "#f19a64",
+    label: "FIRE ALERT",
+    detail: "MILL ROAD 03",
+    icon: "F",
+    title: "Mill Road Structure Fire",
+    category: "STRUCTURE FIRE",
+    code: "NR-2054",
+    priority: "P1",
+    severity: "CRITICAL",
+    summary: "A fire is spreading through the warehouse district. Nearby blocks need a safety check.",
+    report: "Structure fire reported in the Mill Road warehouse block. Search teams are needed on scene.",
+    location: "Mill Road Warehouse Block",
+    grid: "North River District · Grid 05-ER",
+    peopleAtRisk: "08",
+    openRequests: "03",
+    conditionLabel: "FIRE STATUS",
+    conditionValue: "ACTIVE",
+  },
 ];
 
 const rescueZones = [
   { x: 340, y: 250, radiusX: 92, radiusY: 72, color: "#f4bd63", label: "STAGING ZONE" },
   { x: 1000, y: 150, radiusX: 90, radiusY: 68, color: "#65c8bd", label: "SAFE ZONE" },
 ];
+
+const units = [
+  {
+    id: "rescue-alpha",
+    name: "Rescue Alpha",
+    specialty: "Water rescue",
+    status: "EN ROUTE",
+    x: 500,
+    y: 425,
+    color: "#7cc99a",
+    label: "UNIT R1",
+    icon: "R",
+  },
+  {
+    id: "medical-two",
+    name: "Medical Two",
+    specialty: "Medics",
+    status: "STAGED",
+    x: 500,
+    y: 130,
+    color: "#65c8bd",
+    label: "UNIT M2",
+    icon: "M",
+  },
+  {
+    id: "search-unit-three",
+    name: "Search Unit 3",
+    specialty: "Search & rescue",
+    status: "ACTIVE",
+    x: 900,
+    y: 490,
+    color: "#80aef2",
+    label: "UNIT S3",
+    icon: "S",
+  },
+];
+
+let selectedIncidentId = incidents[0].id;
 
 function drawRoad(points, width) {
   context.beginPath();
@@ -94,8 +195,18 @@ function drawRescueZone({ x, y, radiusX, radiusY, color, label }) {
   context.restore();
 }
 
-function drawMarker({ x, y, color, label, detail, icon }) {
+function drawMarker({ x, y, color, label, detail, icon, selected = false }) {
   const uiScale = Math.max(1, Math.min(2.4, 840 / canvas.getBoundingClientRect().width));
+
+  if (selected) {
+    context.beginPath();
+    context.arc(x, y, 31 * uiScale, 0, Math.PI * 2);
+    context.setLineDash([6 * uiScale, 5 * uiScale]);
+    context.strokeStyle = color;
+    context.lineWidth = 2 * uiScale;
+    context.stroke();
+    context.setLineDash([]);
+  }
 
   context.save();
   context.shadowColor = color;
@@ -271,7 +382,6 @@ function drawMap() {
   context.setLineDash([]);
 
   drawRoute([[340, 250], [465, 278], [560, 298], [675, 322]], "#f4c56f");
-  drawRoute([[900, 490], [948, 444], [985, 403], [1020, 365]], "#8dcfc0", 2);
 
   context.font = "600 11px ui-monospace, monospace";
   context.fillStyle = "rgba(193, 212, 189, 0.48)";
@@ -288,9 +398,28 @@ function drawMap() {
   rescueZones.forEach(drawRescueZone);
   drawMarker({ x: 340, y: 250, color: "#f4bd63", label: "COMMAND", detail: "FIELD HQ", icon: "C" });
   drawMarker({ x: 1000, y: 150, color: "#65c8bd", label: "MEDICAL", detail: "SAFE SHELTER", icon: "+" });
-  drawMarker({ x: 500, y: 425, color: "#7cc99a", label: "UNIT R1", detail: "EN ROUTE", icon: "R" });
-  drawMarker({ x: 900, y: 490, color: "#80aef2", label: "UNIT S3", detail: "SEARCH TEAM", icon: "S" });
-  incidents.forEach(drawMarker);
+  units.forEach((unit) => {
+    const assignedIncident = incidents.find((incident) => incident.id === unit.assignedIncidentId);
+    if (unit.assignedIncidentId && !assignedIncident) {
+      throw new Error(`Unit "${unit.id}" references an unknown incident.`);
+    }
+
+    if (assignedIncident) {
+      drawRoute([[unit.x, unit.y], [assignedIncident.x, assignedIncident.y]], unit.color, 2);
+    }
+
+    drawMarker({
+      x: unit.x,
+      y: unit.y,
+      color: unit.color,
+      label: unit.label,
+      detail: assignedIncident ? `TO ${assignedIncident.code}` : unit.status,
+      icon: unit.icon,
+    });
+  });
+  incidents.forEach((incident) => {
+    drawMarker({ ...incident, selected: incident.id === selectedIncidentId });
+  });
 
   context.strokeStyle = "rgba(219, 232, 209, 0.42)";
   context.lineWidth = 1;

@@ -283,8 +283,8 @@ function getUnitDestination(unit, incident) {
   const unitIndex = units.indexOf(unit);
   const angle = (unitIndex / units.length) * Math.PI * 2;
   return {
-    x: Math.max(unitRadius, Math.min(map.width - unitRadius, incident.x + Math.cos(angle) * 62)),
-    y: Math.max(unitRadius, Math.min(map.height - unitRadius, incident.y + Math.sin(angle) * 62)),
+    x: Math.max(unitRadius, Math.min(map.width - unitRadius, incident.x + Math.cos(angle) * 34)),
+    y: Math.max(unitRadius, Math.min(map.height - unitRadius, incident.y + Math.sin(angle) * 34)),
   };
 }
 
@@ -328,8 +328,13 @@ function updateUnitMovement(timestamp) {
     const step = unitSpeed * elapsed;
     if (distance <= step || distance <= 2) {
       clampUnitPosition(unit, destination.x, destination.y);
-      unit.onScene = true;
-      arrivedUnit = unit;
+      resolveUnitCollision(unit);
+      if (Math.hypot(unit.x - incident.x, unit.y - incident.y) <= arrivalRadius) {
+        unit.onScene = true;
+        arrivedUnit = unit;
+      } else {
+        moving = true;
+      }
       return;
     }
 
@@ -989,7 +994,7 @@ canvas.addEventListener("pointerdown", (event) => {
   const unit = findUnitAt(point.x, point.y);
   if (unit) {
     selectedUnitId = unit.id;
-    draggedUnit = { unit, startX: unit.x, startY: unit.y, pointerId: event.pointerId };
+    draggedUnit = { unit, startX: unit.x, startY: unit.y, pointerId: event.pointerId, moved: false };
     canvas.setPointerCapture(event.pointerId);
     canvas.style.cursor = "grabbing";
     renderDashboard();
@@ -1011,6 +1016,10 @@ canvas.addEventListener("pointermove", (event) => {
     const point = getMapPoint(event.clientX, event.clientY);
     if (!point) {
       return;
+    }
+    if (Math.hypot(draggedUnit.unit.x - point.x, draggedUnit.unit.y - point.y) > 3) {
+      draggedUnit.moved = true;
+      draggedUnit.unit.onScene = false;
     }
     clampUnitPosition(draggedUnit.unit, point.x, point.y);
     resolveUnitCollision(draggedUnit.unit);
@@ -1034,7 +1043,7 @@ function finishUnitDrag(event) {
     return;
   }
 
-  const { unit, startX, startY } = draggedUnit;
+  const { unit, startX, startY, moved } = draggedUnit;
   if (event.type === "pointercancel") {
     draggedUnit = null;
     clampUnitPosition(unit, startX, startY);
@@ -1047,11 +1056,15 @@ function finishUnitDrag(event) {
     return;
   }
 
-  const point = getMapPoint(event.clientX, event.clientY);
-  const incident = point ? findIncidentInEmergencyZone(point.x, point.y) : null;
   draggedUnit = null;
   canvas.style.cursor = "crosshair";
 
+  if (!moved) {
+    drawMap();
+    return;
+  }
+
+  const incident = findIncidentInEmergencyZone(unit.x, unit.y);
   if (incident) {
     selectedIncidentId = incident.id;
     if (isUnitSuitable(unit, incident) && (unit.dispatchable || unit.assignedIncidentId)) {

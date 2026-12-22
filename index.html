@@ -3,78 +3,114 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101820">
-    <title>Rescue Commander</title>
+    <meta name="theme-color" content="#0d171d">
+    <meta name="description" content="Rescue Commander emergency response operations dashboard.">
+    <title>Rescue Commander | Emergency Operations</title>
     <link rel="stylesheet" href="style.css">
     <script src="game.js" defer></script>
   </head>
   <body>
-    <main class="game-shell">
+    <main class="command-center">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Rescue Commander home">
-          <span class="brand-mark" aria-hidden="true">RC</span>
-          <span class="brand-name">RESCUE <strong>COMMANDER</strong></span>
+        <a class="brand" href="#" aria-label="Rescue Commander operations home">
+          <span class="brand-emblem" aria-hidden="true"><span>RC</span></span>
+          <span class="brand-copy"><strong>RESCUE COMMANDER</strong><small>EMERGENCY OPERATIONS</small></span>
         </a>
-        <div class="mission-status" aria-label="Mission status">
-          <span class="status-indicator" aria-hidden="true"></span>
-          <span>MISSION ACTIVE</span>
-        </div>
-        <div class="turn-counter">TURN <strong>01</strong></div>
+        <div class="network-status"><span class="status-dot" aria-hidden="true"></span> SYSTEMS ONLINE</div>
+        <div class="topbar-meta"><span class="topbar-label">REGION 04</span><span class="meta-divider" aria-hidden="true"></span><span>NORTH RIVER DISTRICT</span></div>
       </header>
 
-      <section class="mission-heading" aria-labelledby="mission-title">
-        <div>
-          <p class="eyebrow">OPERATION 01 <span aria-hidden="true">/</span> TRAINING GROUNDS</p>
-          <h1 id="mission-title">Establish a foothold</h1>
+      <section class="incident-heading" aria-labelledby="incident-title">
+        <div class="incident-title-group">
+          <div class="incident-kicker"><span class="pulse-dot" aria-hidden="true"></span> ACTIVE INCIDENT <span class="kicker-divider">/</span> FLOOD RESPONSE</div>
+          <h1 id="incident-title">North River District</h1>
+          <p class="incident-summary">Flash flooding reported across the east bank. Rescue teams are coordinating evacuations.</p>
         </div>
-        <p class="mission-brief">Survey the area and prepare your response team.</p>
+        <div class="incident-priority">
+          <span class="priority-label">INCIDENT PRIORITY</span>
+          <strong><span aria-hidden="true"></span> CRITICAL</strong>
+          <small>INCIDENT ID <b>NR-2048</b></small>
+        </div>
       </section>
 
-      <section class="game-layout" aria-label="Mission command">
-        <div class="map-frame">
+      <section class="operations-grid" aria-label="Emergency operations dashboard">
+        <section class="map-panel" aria-labelledby="map-title">
           <div class="map-toolbar">
-            <span><span class="live-dot" aria-hidden="true"></span> FIELD MAP</span>
-            <span class="map-coordinates">SECTOR A1</span>
+            <div class="map-title-block">
+              <span class="map-live"><span aria-hidden="true"></span> LIVE</span>
+              <h2 id="map-title">TACTICAL MAP</h2>
+              <span class="toolbar-separator" aria-hidden="true"></span>
+              <span class="map-area">NORTH RIVER / EAST BANK</span>
+            </div>
+            <div class="map-readout"><span>GRID</span> 04-NR <span class="toolbar-separator" aria-hidden="true"></span><span>UPDATED</span> 14:32 UTC</div>
           </div>
           <div class="map-viewport">
-            <canvas id="game-canvas" aria-label="Tactical map grid">
-              Your browser does not support the canvas element.
+            <canvas id="game-canvas" aria-label="Emergency map showing a flood zone, rescue site, command post, medical shelter, and response units">
+              Your browser does not support the map display. See the incident and team details alongside this map.
             </canvas>
+            <div class="map-compass" aria-label="Map north"><span>N</span><b aria-hidden="true">↑</b></div>
+            <div class="map-scale"><span class="scale-line" aria-hidden="true"></span> 500 M</div>
+            <div class="map-overlay-label">EAST BANK FLOOD ZONE</div>
           </div>
-          <div class="map-footer">
-            <span>AREA STATUS <strong>UNSCOUTED</strong></span>
-            <span>MAP SCALE <strong>1:1</strong></span>
+          <div class="map-legend" aria-label="Map legend">
+            <span><i class="legend-marker marker-incident" aria-hidden="true"></i> Rescue site</span>
+            <span><i class="legend-marker marker-command" aria-hidden="true"></i> Command post</span>
+            <span><i class="legend-marker marker-unit" aria-hidden="true"></i> Response unit</span>
+            <span><i class="legend-marker marker-shelter" aria-hidden="true"></i> Medical shelter</span>
+            <span><i class="legend-route" aria-hidden="true"></i> Planned route</span>
           </div>
-        </div>
+        </section>
 
-        <aside class="command-panel" aria-labelledby="command-title">
-          <div class="panel-heading">
-            <p class="eyebrow">COMMAND</p>
-            <h2 id="command-title">Mission overview</h2>
-          </div>
-          <div class="panel-section">
-            <p class="section-label">PRIMARY OBJECTIVE</p>
-            <p class="objective"><span class="objective-icon" aria-hidden="true">01</span> Secure the landing zone</p>
-          </div>
-          <div class="panel-section">
-            <p class="section-label">RESPONSE TEAM</p>
-            <div class="team-status">
-              <span class="team-icon" aria-hidden="true">+</span>
-              <span><strong>Rescue unit</strong><small>Awaiting deployment</small></span>
-              <span class="unit-count">—</span>
+        <aside class="dispatch-panel" aria-label="Incident dispatch">
+          <section class="dispatch-card incident-card" aria-labelledby="dispatch-title">
+            <div class="card-heading">
+              <div><p class="section-eyebrow">INCIDENT COMMAND</p><h2 id="dispatch-title">Situation report</h2></div>
+              <span class="priority-pill">P1</span>
             </div>
-          </div>
-          <div class="panel-section intel">
-            <p class="section-label">FIELD INTEL</p>
-            <p>Mission data will appear here as your team explores the area.</p>
-          </div>
-          <div class="panel-tip"><span aria-hidden="true">i</span> Select a map tile to inspect the area.</div>
+            <p class="report-copy">Water levels rising near Eastbank and Mill Road. Multiple residents require assistance.</p>
+            <div class="report-location"><span class="location-icon" aria-hidden="true">⌖</span><span><strong>Eastbank &amp; Mill Road</strong><small>North River District · Grid 04-NR</small></span></div>
+            <div class="report-stats">
+              <div><span>PEOPLE AT RISK</span><strong>24</strong></div>
+              <div><span>OPEN REQUESTS</span><strong class="stat-alert">06</strong></div>
+              <div><span>WATER LEVEL</span><strong>RISING</strong></div>
+            </div>
+          </section>
+
+          <section class="dispatch-card teams-card" aria-labelledby="teams-title">
+            <div class="card-heading">
+              <div><p class="section-eyebrow">FIELD DEPLOYMENT</p><h2 id="teams-title">Response teams</h2></div>
+              <span class="team-total">03 UNITS</span>
+            </div>
+            <ul class="team-list">
+              <li class="team-row">
+                <span class="team-avatar avatar-amber" aria-hidden="true">R1</span>
+                <span class="team-details"><strong>Rescue Alpha</strong><small>Water rescue · En route</small></span>
+                <span class="team-state state-enroute">EN ROUTE</span>
+              </li>
+              <li class="team-row">
+                <span class="team-avatar avatar-teal" aria-hidden="true">M2</span>
+                <span class="team-details"><strong>Medical Two</strong><small>Medics · Staging area</small></span>
+                <span class="team-state state-ready">STAGED</span>
+              </li>
+              <li class="team-row">
+                <span class="team-avatar avatar-blue" aria-hidden="true">S3</span>
+                <span class="team-details"><strong>Search Unit 3</strong><small>Search &amp; rescue · Deployed</small></span>
+                <span class="team-state state-deployed">ACTIVE</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="dispatch-card action-card" aria-labelledby="action-title">
+            <div class="action-icon" aria-hidden="true">!</div>
+            <div><p class="section-eyebrow">NEXT ACTION</p><h2 id="action-title">Reach the rescue site</h2><p>Rescue Alpha is 4 minutes from the incident location.</p></div>
+          </section>
         </aside>
       </section>
 
-      <footer class="bottom-bar">
-        <span>RESCUE COMMANDER <span class="footer-divider">/</span> FIELD OPERATIONS</span>
-        <span>ALL UNITS STANDING BY</span>
+      <footer class="status-footer">
+        <span><i class="footer-check" aria-hidden="true"></i> ALL SYSTEMS OPERATIONAL</span>
+        <span>RESCUE COMMANDER <b>/</b> EMERGENCY RESPONSE NETWORK</span>
+        <span>SECURE CHANNEL <i class="secure-dot" aria-hidden="true"></i></span>
       </footer>
     </main>
   </body>

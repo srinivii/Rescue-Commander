@@ -13,11 +13,73 @@ if (!context) {
 }
 
 const map = {
-  columns: 12,
-  rows: 8,
-  width: 960,
-  height: 640,
+  columns: 15,
+  rows: 10,
+  width: 1200,
+  height: 800,
 };
+
+function drawRoad(points, width) {
+  context.beginPath();
+  context.moveTo(points[0][0], points[0][1]);
+  points.slice(1).forEach(([x, y]) => context.lineTo(x, y));
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  context.strokeStyle = "rgba(12, 27, 33, 0.76)";
+  context.lineWidth = width + 8;
+  context.stroke();
+  context.strokeStyle = "rgba(172, 190, 169, 0.34)";
+  context.lineWidth = width;
+  context.stroke();
+  context.strokeStyle = "rgba(212, 217, 186, 0.18)";
+  context.lineWidth = 2;
+  context.setLineDash([12, 14]);
+  context.stroke();
+  context.setLineDash([]);
+}
+
+function drawMarker({ x, y, color, label, detail, icon }) {
+  context.save();
+  context.shadowColor = color;
+  context.shadowBlur = 22;
+  context.beginPath();
+  context.arc(x, y, 22, 0, Math.PI * 2);
+  context.fillStyle = `${color}30`;
+  context.fill();
+  context.restore();
+
+  context.beginPath();
+  context.arc(x, y, 13, 0, Math.PI * 2);
+  context.fillStyle = color;
+  context.fill();
+  context.lineWidth = 3;
+  context.strokeStyle = "rgba(238, 246, 238, 0.9)";
+  context.stroke();
+  context.fillStyle = "#102027";
+  context.font = "700 12px ui-sans-serif, system-ui, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(icon, x, y + 0.5);
+
+  const labelY = y - 37;
+  context.font = "700 12px ui-sans-serif, system-ui, sans-serif";
+  const labelWidth = Math.max(context.measureText(label).width, context.measureText(detail).width) + 22;
+  context.fillStyle = "rgba(13, 26, 32, 0.92)";
+  context.beginPath();
+  context.roundRect(x - labelWidth / 2, labelY - 21, labelWidth, 36, 6);
+  context.fill();
+  context.strokeStyle = "rgba(199, 215, 200, 0.18)";
+  context.lineWidth = 1;
+  context.stroke();
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+  context.fillStyle = color;
+  context.font = "700 10px ui-monospace, monospace";
+  context.fillText(label, x - labelWidth / 2 + 10, labelY - 7);
+  context.fillStyle = "#d2ded7";
+  context.font = "500 10px ui-sans-serif, system-ui, sans-serif";
+  context.fillText(detail, x - labelWidth / 2 + 10, labelY + 7);
+}
 
 function drawMap() {
   const bounds = canvas.getBoundingClientRect();
@@ -38,24 +100,140 @@ function drawMap() {
     0,
     0,
   );
-  context.clearRect(0, 0, map.width, map.height);
-  context.strokeStyle = "rgba(172, 194, 179, 0.13)";
-  context.lineWidth = 1;
-  context.beginPath();
+  context.fillStyle = "#1c3439";
+  context.fillRect(0, 0, map.width, map.height);
 
-  for (let column = 0; column <= map.columns; column += 1) {
-    const x = (column * map.width) / map.columns;
+  const terrain = context.createLinearGradient(0, 0, map.width, map.height);
+  terrain.addColorStop(0, "rgba(74, 105, 78, 0.17)");
+  terrain.addColorStop(0.52, "rgba(35, 67, 63, 0.08)");
+  terrain.addColorStop(1, "rgba(104, 116, 72, 0.15)");
+  context.fillStyle = terrain;
+  context.fillRect(0, 0, map.width, map.height);
+
+  context.strokeStyle = "rgba(165, 195, 164, 0.07)";
+  context.lineWidth = 1;
+  for (let index = 0; index <= map.columns; index += 1) {
+    const x = (index * map.width) / map.columns;
+    context.beginPath();
     context.moveTo(x, 0);
     context.lineTo(x, map.height);
+    context.stroke();
   }
-
-  for (let row = 0; row <= map.rows; row += 1) {
-    const y = (row * map.height) / map.rows;
+  for (let index = 0; index <= map.rows; index += 1) {
+    const y = (index * map.height) / map.rows;
+    context.beginPath();
     context.moveTo(0, y);
     context.lineTo(map.width, y);
+    context.stroke();
   }
 
+  context.fillStyle = "rgba(123, 154, 117, 0.07)";
+  [
+    [120, 110, 150, 70],
+    [1080, 610, 190, 110],
+    [520, 80, 125, 45],
+    [430, 680, 180, 90],
+    [1100, 250, 110, 60],
+  ].forEach(([x, y, radiusX, radiusY]) => {
+    context.beginPath();
+    context.ellipse(x, y, radiusX, radiusY, -0.3, 0, Math.PI * 2);
+    context.fill();
+  });
+
+  context.fillStyle = "rgba(67, 130, 143, 0.48)";
+  context.beginPath();
+  context.moveTo(0, 505);
+  context.bezierCurveTo(170, 465, 250, 505, 390, 490);
+  context.bezierCurveTo(535, 475, 550, 540, 665, 565);
+  context.bezierCurveTo(790, 594, 835, 680, 930, 800);
+  context.lineTo(760, 800);
+  context.bezierCurveTo(690, 710, 650, 655, 555, 628);
+  context.bezierCurveTo(420, 588, 390, 555, 300, 555);
+  context.bezierCurveTo(180, 550, 100, 588, 0, 580);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "rgba(117, 183, 184, 0.31)";
+  context.lineWidth = 3;
   context.stroke();
+
+  const blocks = [
+    [520, 110, 78, 38], [630, 104, 62, 44], [920, 100, 76, 43],
+    [1035, 116, 84, 36], [545, 185, 90, 38], [670, 177, 69, 49],
+    [860, 197, 92, 40], [1000, 192, 88, 52], [520, 250, 70, 40],
+    [900, 278, 80, 34], [1030, 290, 92, 42], [115, 205, 86, 38],
+    [120, 285, 96, 42], [475, 370, 72, 35], [335, 420, 84, 40],
+    [960, 450, 88, 43], [1080, 490, 65, 36], [90, 390, 78, 39],
+  ];
+  blocks.forEach(([x, y, width, height], index) => {
+    context.fillStyle = index % 3 === 0 ? "rgba(168, 164, 124, 0.12)" : "rgba(167, 183, 146, 0.09)";
+    context.fillRect(x, y, width, height);
+    context.strokeStyle = "rgba(190, 204, 169, 0.12)";
+    context.lineWidth = 1;
+    context.strokeRect(x, y, width, height);
+    context.fillStyle = "rgba(205, 199, 157, 0.16)";
+    context.fillRect(x + 8, y + 7, Math.max(12, width * 0.42), 2);
+    context.fillRect(x + 8, y + 14, Math.max(10, width * 0.25), 2);
+  });
+
+  [
+    [[[-30, 145], [220, 174], [470, 160], [720, 207], [960, 170], [1230, 218]], 16],
+    [[[-25, 365], [230, 346], [470, 377], [720, 350], [960, 393], [1230, 365]], 13],
+    [[[270, -25], [302, 180], [335, 350], [288, 520], [350, 825]], 13],
+    [[[815, -25], [790, 170], [830, 350], [775, 535], [820, 825]], 16],
+    [[[430, 225], [540, 250], [620, 310], [730, 327], [840, 315]], 8],
+    [[[960, 410], [890, 500], [850, 620], [790, 805]], 9],
+  ].forEach(([points, width]) => drawRoad(points, width));
+
+  context.fillStyle = "rgba(223, 91, 77, 0.13)";
+  context.strokeStyle = "rgba(242, 119, 96, 0.82)";
+  context.lineWidth = 2;
+  context.setLineDash([9, 8]);
+  context.beginPath();
+  context.moveTo(625, 270);
+  context.lineTo(780, 248);
+  context.lineTo(895, 315);
+  context.lineTo(855, 425);
+  context.lineTo(700, 448);
+  context.lineTo(620, 365);
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.setLineDash([]);
+
+  context.beginPath();
+  context.moveTo(340, 250);
+  context.lineTo(465, 278);
+  context.lineTo(560, 298);
+  context.lineTo(675, 322);
+  context.strokeStyle = "rgba(255, 197, 101, 0.15)";
+  context.lineWidth = 13;
+  context.stroke();
+  context.setLineDash([9, 9]);
+  context.strokeStyle = "#f4c56f";
+  context.lineWidth = 3;
+  context.stroke();
+  context.setLineDash([]);
+
+  context.font = "600 11px ui-monospace, monospace";
+  context.fillStyle = "rgba(193, 212, 189, 0.48)";
+  context.fillText("MILL ROAD", 400, 333);
+  context.fillText("EASTBANK AVE", 840, 236);
+  context.fillStyle = "rgba(161, 206, 204, 0.7)";
+  context.save();
+  context.translate(205, 535);
+  context.rotate(-0.08);
+  context.fillText("NORTH RIVER", 0, 0);
+  context.restore();
+
+  drawMarker({ x: 340, y: 250, color: "#f4bd63", label: "COMMAND", detail: "FIELD HQ", icon: "C" });
+  drawMarker({ x: 690, y: 330, color: "#ff766c", label: "RESCUE SITE", detail: "EASTBANK 04", icon: "!" });
+  drawMarker({ x: 1000, y: 150, color: "#65c8bd", label: "MEDICAL", detail: "SAFE SHELTER", icon: "+" });
+  drawMarker({ x: 500, y: 425, color: "#7cc99a", label: "UNIT R1", detail: "EN ROUTE", icon: "R" });
+  drawMarker({ x: 900, y: 490, color: "#80aef2", label: "UNIT S3", detail: "SEARCH TEAM", icon: "S" });
+
+  context.strokeStyle = "rgba(219, 232, 209, 0.42)";
+  context.lineWidth = 1;
+  context.strokeRect(12, 12, map.width - 24, map.height - 24);
 }
 
 const resizeObserver = new ResizeObserver(drawMap);

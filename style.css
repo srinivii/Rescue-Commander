@@ -249,7 +249,7 @@ h1 {
   letter-spacing: 0.08em;
 }
 
-.incident-priority strong span {
+.incident-priority strong > span[aria-hidden="true"] {
   width: 8px;
   height: 8px;
   border-radius: 2px;
@@ -544,7 +544,7 @@ h1 {
   color: var(--amber);
 }
 
-.incident-priority[data-severity="HIGH"] strong span {
+.incident-priority[data-severity="HIGH"] strong > span[aria-hidden="true"] {
   background: var(--amber);
   box-shadow: 0 0 10px rgb(244 189 99 / 55%);
 }
@@ -775,10 +775,6 @@ h1 {
 }
 
 .team-row .team-state.state-unavailable {
-  color: var(--amber);
-}
-
-.team-row[aria-pressed="false"] .team-state.state-unavailable {
   color: var(--amber);
 }
 

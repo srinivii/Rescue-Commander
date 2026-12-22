@@ -578,6 +578,11 @@ h1 {
   font-size: 19px;
 }
 
+.location-icon[data-severity="HIGH"] {
+  background: rgb(244 189 99 / 12%);
+  color: var(--amber);
+}
+
 .report-location strong,
 .report-location small {
   display: block;
@@ -639,6 +644,7 @@ h1 {
   padding-top: 3px;
   color: #809497;
   font-size: 8px;
+  white-space: nowrap;
 }
 
 .incident-picker {
@@ -762,6 +768,14 @@ h1 {
 
 .team-row.is-assigned .team-state {
   color: var(--teal);
+}
+
+.team-row.is-assigned .team-avatar {
+  box-shadow: 0 0 12px rgb(109 200 189 / 16%);
+}
+
+.team-row .team-state.state-unavailable {
+  color: var(--amber);
 }
 
 .team-row[aria-pressed="false"] .team-state.state-unavailable {

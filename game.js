@@ -428,6 +428,197 @@ function drawMap() {
 
 const resizeObserver = new ResizeObserver(drawMap);
 resizeObserver.observe(canvas);
+
+let assignmentFeedback = "Select an incident, then click a response team to assign it.";
+
+function getIncident(incidentId) {
+  const incident = incidents.find((item) => item.id === incidentId);
+  if (!incident) {
+    throw new Error(`Incident "${incidentId}" does not exist.`);
+  }
+  return incident;
+}
+
+function setText(selector, text) {
+  const element = document.querySelector(selector);
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`The required interface element "${selector}" could not be found.`);
+  }
+  element.textContent = text;
+}
+
+function renderDashboard() {
+  const selectedIncident = getIncident(selectedIncidentId);
+  setText("#incident-category", selectedIncident.category);
+  setText("#incident-title", selectedIncident.title);
+  setText("#incident-summary", selectedIncident.summary);
+  setText("#incident-severity", selectedIncident.severity);
+  setText("#incident-code", selectedIncident.code);
+  setText("#incident-priority", selectedIncident.priority);
+  setText("#incident-report", selectedIncident.report);
+  setText("#incident-location", selectedIncident.location);
+  setText("#incident-grid", selectedIncident.grid);
+  setText("#people-at-risk", selectedIncident.peopleAtRisk);
+  setText("#requests-open", selectedIncident.openRequests);
+  setText("#condition-label", selectedIncident.conditionLabel);
+  setText("#condition-value", selectedIncident.conditionValue);
+
+  const priorityCard = document.querySelector(".incident-priority");
+  const locationIcon = document.querySelector(".location-icon");
+  const priorityPill = document.querySelector("#incident-priority");
+  if (!(priorityCard instanceof HTMLElement) || !(locationIcon instanceof HTMLElement) || !(priorityPill instanceof HTMLElement)) {
+    throw new Error("Incident priority elements are missing from the command panel.");
+  }
+  priorityCard.dataset.severity = selectedIncident.severity;
+  locationIcon.dataset.severity = selectedIncident.severity;
+  priorityPill.dataset.severity = selectedIncident.severity;
+
+  document.querySelectorAll(".incident-option").forEach((option) => {
+    if (!(option instanceof HTMLButtonElement)) {
+      throw new Error("An incident selector must be a button.");
+    }
+
+    const incident = getIncident(option.dataset.incidentId);
+    const assignedCount = units.filter((unit) => unit.assignedIncidentId === incident.id).length;
+    const count = option.querySelector(`[data-incident-count="${incident.id}"]`);
+    if (!(count instanceof HTMLElement)) {
+      throw new Error(`The assignment count for "${incident.id}" is missing.`);
+    }
+
+    option.classList.toggle("is-selected", incident.id === selectedIncident.id);
+    option.setAttribute("aria-pressed", String(incident.id === selectedIncident.id));
+    count.textContent = `${assignedCount} ${assignedCount === 1 ? "UNIT" : "UNITS"}`;
+  });
+
+  units.forEach((unit) => {
+    const button = document.querySelector(`[data-unit-id="${unit.id}"]`);
+    if (!(button instanceof HTMLButtonElement)) {
+      throw new Error(`The response team button for "${unit.id}" is missing.`);
+    }
+
+    const assignedIncident = unit.assignedIncidentId ? getIncident(unit.assignedIncidentId) : null;
+    const assignedHere = assignedIncident?.id === selectedIncident.id;
+    const details = button.querySelector(".team-details small");
+    const state = button.querySelector(".team-state");
+    if (!(details instanceof HTMLElement) || !(state instanceof HTMLElement)) {
+      throw new Error(`The response team details for "${unit.id}" are incomplete.`);
+    }
+
+    const status = assignedIncident ? `Assigned · ${assignedIncident.title}` : `${unit.specialty} · ${unit.status.toLowerCase()}`;
+    details.textContent = status;
+    state.textContent = assignedHere ? "ASSIGNED" : assignedIncident ? "OTHER CALL" : unit.status;
+    state.classList.toggle("state-unavailable", Boolean(assignedIncident && !assignedHere));
+    button.classList.toggle("is-assigned", assignedHere);
+    button.setAttribute("aria-pressed", String(assignedHere));
+    button.setAttribute(
+      "aria-label",
+      assignedHere
+        ? `${unit.name}, assigned to ${selectedIncident.title}. Click to unassign.`
+        : assignedIncident
+          ? `${unit.name}, assigned to ${assignedIncident.title}. Click to reassign to ${selectedIncident.title}.`
+          : `${unit.name}, available. Click to assign to ${selectedIncident.title}.`,
+    );
+  });
+
+  const availableCount = units.filter((unit) => !unit.assignedIncidentId).length;
+  setText("#team-total", `${availableCount} FREE / ${units.length}`);
+  setText("#assignment-feedback", assignmentFeedback);
+
+  const selectedAssignments = units.filter((unit) => unit.assignedIncidentId === selectedIncident.id).length;
+  setText(
+    "#action-title",
+    selectedAssignments ? "Response teams assigned" : "Assign a response team",
+  );
+  setText(
+    "#action-copy",
+    selectedAssignments
+      ? `${selectedAssignments} unit${selectedAssignments === 1 ? "" : "s"} assigned to ${selectedIncident.title}.`
+      : `Click a team to dispatch it to ${selectedIncident.title}.`,
+  );
+}
+
+function selectIncident(incidentId) {
+  const incident = getIncident(incidentId);
+  selectedIncidentId = incident.id;
+  assignmentFeedback = `Selected ${incident.title}. Click a team to assign it.`;
+  renderDashboard();
+  drawMap();
+}
+
+function findIncidentAt(clientX, clientY) {
+  const bounds = canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) {
+    return null;
+  }
+
+  let closestIncident = null;
+  let closestDistance = 32;
+  incidents.forEach((incident) => {
+    const markerX = bounds.left + (incident.x / map.width) * bounds.width;
+    const markerY = bounds.top + (incident.y / map.height) * bounds.height;
+    const distance = Math.hypot(clientX - markerX, clientY - markerY);
+    if (distance < closestDistance) {
+      closestIncident = incident;
+      closestDistance = distance;
+    }
+  });
+  return closestIncident;
+}
+
+function assignUnit(unitId) {
+  const unit = units.find((item) => item.id === unitId);
+  if (!unit) {
+    throw new Error(`Response team "${unitId}" does not exist.`);
+  }
+
+  const selectedIncident = getIncident(selectedIncidentId);
+  if (unit.assignedIncidentId === selectedIncident.id) {
+    unit.assignedIncidentId = null;
+    assignmentFeedback = `${unit.name} removed from ${selectedIncident.title}.`;
+  } else {
+    const previousIncident = unit.assignedIncidentId ? getIncident(unit.assignedIncidentId) : null;
+    unit.assignedIncidentId = selectedIncident.id;
+    assignmentFeedback = previousIncident
+      ? `${unit.name} reassigned from ${previousIncident.title} to ${selectedIncident.title}.`
+      : `${unit.name} assigned to ${selectedIncident.title}.`;
+  }
+
+  renderDashboard();
+  drawMap();
+}
+
+document.querySelectorAll(".incident-option").forEach((button) => {
+  button.addEventListener("click", () => selectIncident(button.dataset.incidentId));
+});
+
+document.querySelectorAll(".team-row[data-unit-id]").forEach((button) => {
+  button.addEventListener("click", () => assignUnit(button.dataset.unitId));
+});
+
+canvas.addEventListener("click", (event) => {
+  const incident = findIncidentAt(event.clientX, event.clientY);
+  if (incident) {
+    selectIncident(incident.id);
+  }
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  canvas.style.cursor = findIncidentAt(event.clientX, event.clientY) ? "pointer" : "crosshair";
+});
+
+canvas.addEventListener("keydown", (event) => {
+  const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1;
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+    return;
+  }
+
+  event.preventDefault();
+  const currentIndex = incidents.findIndex((incident) => incident.id === selectedIncidentId);
+  const nextIndex = (currentIndex + direction + incidents.length) % incidents.length;
+  selectIncident(incidents[nextIndex].id);
+});
+
+renderDashboard();
 drawMap();
 
 const appScreens = Array.from(document.querySelectorAll(".app-screen"));

@@ -39,46 +39,48 @@ function drawRoad(points, width) {
 }
 
 function drawMarker({ x, y, color, label, detail, icon }) {
+  const uiScale = Math.max(1, Math.min(2.4, 840 / canvas.getBoundingClientRect().width));
+
   context.save();
   context.shadowColor = color;
-  context.shadowBlur = 22;
+  context.shadowBlur = 22 * uiScale;
   context.beginPath();
-  context.arc(x, y, 22, 0, Math.PI * 2);
+  context.arc(x, y, 22 * uiScale, 0, Math.PI * 2);
   context.fillStyle = `${color}30`;
   context.fill();
   context.restore();
 
   context.beginPath();
-  context.arc(x, y, 13, 0, Math.PI * 2);
+  context.arc(x, y, 13 * uiScale, 0, Math.PI * 2);
   context.fillStyle = color;
   context.fill();
-  context.lineWidth = 3;
+  context.lineWidth = 3 * uiScale;
   context.strokeStyle = "rgba(238, 246, 238, 0.9)";
   context.stroke();
   context.fillStyle = "#102027";
-  context.font = "700 12px ui-sans-serif, system-ui, sans-serif";
+  context.font = `700 ${12 * uiScale}px ui-sans-serif, system-ui, sans-serif`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillText(icon, x, y + 0.5);
 
-  const labelY = y - 37;
-  context.font = "700 12px ui-sans-serif, system-ui, sans-serif";
-  const labelWidth = Math.max(context.measureText(label).width, context.measureText(detail).width) + 22;
+  const labelY = y - 37 * uiScale;
+  context.font = `700 ${12 * uiScale}px ui-sans-serif, system-ui, sans-serif`;
+  const labelWidth = Math.max(context.measureText(label).width, context.measureText(detail).width) + 22 * uiScale;
   context.fillStyle = "rgba(13, 26, 32, 0.92)";
   context.beginPath();
-  context.roundRect(x - labelWidth / 2, labelY - 21, labelWidth, 36, 6);
+  context.roundRect(x - labelWidth / 2, labelY - 21 * uiScale, labelWidth, 36 * uiScale, 6 * uiScale);
   context.fill();
   context.strokeStyle = "rgba(199, 215, 200, 0.18)";
-  context.lineWidth = 1;
+  context.lineWidth = uiScale;
   context.stroke();
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
   context.fillStyle = color;
-  context.font = "700 10px ui-monospace, monospace";
-  context.fillText(label, x - labelWidth / 2 + 10, labelY - 7);
+  context.font = `700 ${10 * uiScale}px ui-monospace, monospace`;
+  context.fillText(label, x - labelWidth / 2 + 10 * uiScale, labelY - 7 * uiScale);
   context.fillStyle = "#d2ded7";
-  context.font = "500 10px ui-sans-serif, system-ui, sans-serif";
-  context.fillText(detail, x - labelWidth / 2 + 10, labelY + 7);
+  context.font = `500 ${10 * uiScale}px ui-sans-serif, system-ui, sans-serif`;
+  context.fillText(detail, x - labelWidth / 2 + 10 * uiScale, labelY + 7 * uiScale);
 }
 
 function drawMap() {

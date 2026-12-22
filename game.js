@@ -18,6 +18,11 @@ const map = {
   width: 1200,
   height: 800,
 };
+const unitRadius = 18;
+const unitCollisionDistance = unitRadius * 2;
+const emergencyZoneRadius = 54;
+const arrivalRadius = 46;
+const unitSpeed = 150;
 
 const incidents = [
   {
@@ -212,6 +217,145 @@ const units = [
 ];
 
 let selectedIncidentId = incidents[0].id;
+let selectedUnitId = null;
+let draggedUnit = null;
+let movementFrame = null;
+let previousMovementTime = 0;
+
+function clampUnitPosition(unit, x, y) {
+  unit.x = Math.max(unitRadius, Math.min(map.width - unitRadius, x));
+  unit.y = Math.max(unitRadius, Math.min(map.height - unitRadius, y));
+}
+
+function resolveUnitCollision(unit) {
+  units.forEach((other) => {
+    if (other === unit) {
+      return;
+    }
+
+    let deltaX = unit.x - other.x;
+    let deltaY = unit.y - other.y;
+    let distance = Math.hypot(deltaX, deltaY);
+    if (distance >= unitCollisionDistance) {
+      return;
+    }
+
+    if (distance === 0) {
+      const angle = (units.indexOf(unit) / units.length) * Math.PI * 2;
+      deltaX = Math.cos(angle);
+      deltaY = Math.sin(angle);
+      distance = 1;
+    }
+
+    const overlap = unitCollisionDistance - distance;
+    clampUnitPosition(
+      unit,
+      unit.x + (deltaX / distance) * overlap,
+      unit.y + (deltaY / distance) * overlap,
+    );
+  });
+}
+
+function getMapPoint(clientX, clientY) {
+  const bounds = canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) {
+    return null;
+  }
+  return {
+    x: ((clientX - bounds.left) / bounds.width) * map.width,
+    y: ((clientY - bounds.top) / bounds.height) * map.height,
+  };
+}
+
+function findUnitAt(x, y) {
+  return [...units].reverse().find((unit) => Math.hypot(unit.x - x, unit.y - y) <= unitRadius + 8) || null;
+}
+
+function findIncidentInEmergencyZone(x, y) {
+  return incidents.find((incident) => {
+    const horizontalDistance = (incident.x - x) / emergencyZoneRadius;
+    const verticalDistance = (incident.y - y) / (emergencyZoneRadius * 0.72);
+    return horizontalDistance ** 2 + verticalDistance ** 2 <= 1;
+  }) || null;
+}
+
+function getUnitDestination(unit, incident) {
+  const unitIndex = units.indexOf(unit);
+  const angle = (unitIndex / units.length) * Math.PI * 2;
+  return {
+    x: Math.max(unitRadius, Math.min(map.width - unitRadius, incident.x + Math.cos(angle) * 62)),
+    y: Math.max(unitRadius, Math.min(map.height - unitRadius, incident.y + Math.sin(angle) * 62)),
+  };
+}
+
+function startUnitMovement() {
+  if (movementFrame !== null) {
+    return;
+  }
+  previousMovementTime = 0;
+  movementFrame = window.requestAnimationFrame(updateUnitMovement);
+}
+
+function updateUnitMovement(timestamp) {
+  const elapsed = previousMovementTime ? Math.min((timestamp - previousMovementTime) / 1000, 0.05) : 0;
+  previousMovementTime = timestamp;
+  let moving = false;
+  let arrivedUnit = null;
+
+  units.forEach((unit) => {
+    if (!unit.assignedIncidentId || unit === draggedUnit) {
+      return;
+    }
+
+    const incident = incidents.find((item) => item.id === unit.assignedIncidentId);
+    if (!incident) {
+      throw new Error(`Unit "${unit.id}" references an unknown incident.`);
+    }
+    if (unit.onScene) {
+      return;
+    }
+
+    if (Math.hypot(unit.x - incident.x, unit.y - incident.y) <= arrivalRadius) {
+      unit.onScene = true;
+      arrivedUnit = unit;
+      return;
+    }
+
+    const destination = getUnitDestination(unit, incident);
+    const deltaX = destination.x - unit.x;
+    const deltaY = destination.y - unit.y;
+    const distance = Math.hypot(deltaX, deltaY);
+    const step = unitSpeed * elapsed;
+    if (distance <= step || distance <= 2) {
+      clampUnitPosition(unit, destination.x, destination.y);
+      unit.onScene = true;
+      arrivedUnit = unit;
+      return;
+    }
+
+    clampUnitPosition(
+      unit,
+      unit.x + (deltaX / distance) * step,
+      unit.y + (deltaY / distance) * step,
+    );
+    resolveUnitCollision(unit);
+    moving = true;
+  });
+
+  drawMap();
+  if (arrivedUnit) {
+    const incident = getIncident(arrivedUnit.assignedIncidentId);
+    assignmentFeedback = `${arrivedUnit.name} arrived in the ${incident.title} emergency zone.`;
+    renderDashboard();
+  }
+
+  if (moving) {
+    movementFrame = window.requestAnimationFrame(updateUnitMovement);
+  } else {
+    movementFrame = null;
+    previousMovementTime = 0;
+  }
+}
 
 function drawRoad(points, width) {
   context.beginPath();
@@ -478,6 +622,17 @@ function drawMap() {
   context.restore();
 
   rescueZones.forEach(drawRescueZone);
+  incidents.forEach((incident) => {
+    context.beginPath();
+    context.ellipse(incident.x, incident.y, emergencyZoneRadius, emergencyZoneRadius * 0.72, 0, 0, Math.PI * 2);
+    context.fillStyle = `${incident.color}08`;
+    context.fill();
+    context.setLineDash([6, 8]);
+    context.strokeStyle = `${incident.color}${incident.id === selectedIncidentId ? "aa" : "55"}`;
+    context.lineWidth = incident.id === selectedIncidentId ? 2 : 1;
+    context.stroke();
+    context.setLineDash([]);
+  });
   drawMarker({ x: 340, y: 250, color: "#f4bd63", label: "COMMAND", detail: "FIELD HQ", icon: "C" });
   drawMarker({ x: 1000, y: 150, color: "#65c8bd", label: "MEDICAL", detail: "SAFE SHELTER", icon: "+" });
   units.forEach((unit) => {
@@ -495,8 +650,9 @@ function drawMap() {
       y: unit.y,
       color: unit.color,
       label: unit.label,
-      detail: assignedIncident ? `TO ${assignedIncident.code}` : unit.availability,
+      detail: unit.onScene ? "ON SCENE" : assignedIncident ? `TO ${assignedIncident.code}` : unit.availability,
       icon: unit.icon,
+      selected: unit.id === selectedUnitId,
     });
   });
   incidents.forEach((incident) => {
@@ -690,7 +846,7 @@ function renderDashboard() {
     fit.textContent = suitable ? (required ? "REQUIRED MATCH" : "SUITABLE") : "NOT A MATCH";
     fit.className = `team-fit ${suitable ? (required ? "is-required" : "is-suitable") : "is-mismatch"}`;
     state.textContent = assignedHere
-      ? "ASSIGNED"
+      ? unit.onScene ? "ON SCENE" : "EN ROUTE"
       : assignedIncident
         ? "OTHER CALL"
         : unit.availability;
@@ -760,17 +916,15 @@ function selectIncident(incidentId) {
 }
 
 function findIncidentAt(clientX, clientY) {
-  const bounds = canvas.getBoundingClientRect();
-  if (!bounds.width || !bounds.height) {
+  const point = getMapPoint(clientX, clientY);
+  if (!point) {
     return null;
   }
 
   let closestIncident = null;
-  let closestDistance = 46;
+  let closestDistance = 48;
   incidents.forEach((incident) => {
-    const markerX = bounds.left + (incident.x / map.width) * bounds.width;
-    const markerY = bounds.top + (incident.y / map.height) * bounds.height;
-    const distance = Math.hypot(clientX - markerX, clientY - markerY);
+    const distance = Math.hypot(point.x - incident.x, point.y - incident.y);
     if (distance < closestDistance) {
       closestIncident = incident;
       closestDistance = distance;
@@ -800,9 +954,11 @@ function assignUnit(unitId) {
 
   if (unit.assignedIncidentId === selectedIncident.id) {
     unit.assignedIncidentId = null;
+    unit.onScene = false;
     assignmentFeedback = `${unit.name} removed from ${selectedIncident.title}.`;
   } else {
     const previousIncident = unit.assignedIncidentId ? getIncident(unit.assignedIncidentId) : null;
+    unit.onScene = false;
     unit.assignedIncidentId = selectedIncident.id;
     assignmentFeedback = previousIncident
       ? `${unit.name} reassigned from ${previousIncident.title} to ${selectedIncident.title}.`
@@ -811,6 +967,9 @@ function assignUnit(unitId) {
 
   renderDashboard();
   drawMap();
+  if (unit.assignedIncidentId) {
+    startUnitMovement();
+  }
 }
 
 document.querySelectorAll(".incident-option").forEach((button) => {
@@ -821,16 +980,123 @@ document.querySelectorAll(".team-row[data-unit-id]").forEach((button) => {
   button.addEventListener("click", () => assignUnit(button.dataset.unitId));
 });
 
-canvas.addEventListener("click", (event) => {
+canvas.addEventListener("pointerdown", (event) => {
+  const point = getMapPoint(event.clientX, event.clientY);
+  if (!point) {
+    return;
+  }
+
+  const unit = findUnitAt(point.x, point.y);
+  if (unit) {
+    selectedUnitId = unit.id;
+    draggedUnit = { unit, startX: unit.x, startY: unit.y, pointerId: event.pointerId };
+    canvas.setPointerCapture(event.pointerId);
+    canvas.style.cursor = "grabbing";
+    renderDashboard();
+    drawMap();
+    return;
+  }
+
   const incident = findIncidentAt(event.clientX, event.clientY);
   if (incident) {
     selectIncident(incident.id);
+  } else {
+    selectedUnitId = null;
+    drawMap();
   }
 });
 
 canvas.addEventListener("pointermove", (event) => {
-  canvas.style.cursor = findIncidentAt(event.clientX, event.clientY) ? "pointer" : "crosshair";
+  if (draggedUnit?.pointerId === event.pointerId) {
+    const point = getMapPoint(event.clientX, event.clientY);
+    if (!point) {
+      return;
+    }
+    clampUnitPosition(draggedUnit.unit, point.x, point.y);
+    resolveUnitCollision(draggedUnit.unit);
+    drawMap();
+    return;
+  }
+
+  const point = getMapPoint(event.clientX, event.clientY);
+  if (!point) {
+    return;
+  }
+  canvas.style.cursor = findUnitAt(point.x, point.y)
+    ? "grab"
+    : findIncidentAt(event.clientX, event.clientY)
+      ? "pointer"
+      : "crosshair";
 });
+
+function finishUnitDrag(event) {
+  if (!draggedUnit || draggedUnit.pointerId !== event.pointerId) {
+    return;
+  }
+
+  const { unit, startX, startY } = draggedUnit;
+  if (event.type === "pointercancel") {
+    draggedUnit = null;
+    clampUnitPosition(unit, startX, startY);
+    resolveUnitCollision(unit);
+    canvas.style.cursor = "crosshair";
+    drawMap();
+    if (unit.assignedIncidentId && !unit.onScene) {
+      startUnitMovement();
+    }
+    return;
+  }
+
+  const point = getMapPoint(event.clientX, event.clientY);
+  const incident = point ? findIncidentInEmergencyZone(point.x, point.y) : null;
+  draggedUnit = null;
+  canvas.style.cursor = "crosshair";
+
+  if (incident) {
+    selectedIncidentId = incident.id;
+    if (isUnitSuitable(unit, incident) && (unit.dispatchable || unit.assignedIncidentId)) {
+      if (unit.assignedIncidentId !== incident.id) {
+        const previousIncident = unit.assignedIncidentId ? getIncident(unit.assignedIncidentId) : null;
+        unit.assignedIncidentId = incident.id;
+        unit.onScene = false;
+        assignmentFeedback = previousIncident
+          ? `${unit.name} reassigned from ${previousIncident.title} to ${incident.title}.`
+          : `${unit.name} deployed to ${incident.title}.`;
+      } else {
+        unit.onScene = true;
+        assignmentFeedback = `${unit.name} is in the ${incident.title} emergency zone.`;
+      }
+      if (Math.hypot(unit.x - incident.x, unit.y - incident.y) <= arrivalRadius) {
+        unit.onScene = true;
+      }
+      renderDashboard();
+      drawMap();
+      if (!unit.onScene) {
+        startUnitMovement();
+      }
+    } else {
+      clampUnitPosition(unit, startX, startY);
+      resolveUnitCollision(unit);
+      assignmentFeedback = !isUnitSuitable(unit, incident)
+        ? `${unit.name} is not suitable for ${incident.title}. Move it to a compatible emergency zone.`
+        : `${unit.name} is currently unavailable.`;
+      renderDashboard();
+      drawMap();
+    }
+    return;
+  }
+
+  if (!unit.assignedIncidentId) {
+    assignmentFeedback = `${unit.name} repositioned. Drop it in a compatible emergency zone to dispatch.`;
+  } else {
+    unit.onScene = false;
+    startUnitMovement();
+  }
+  drawMap();
+}
+
+canvas.addEventListener("pointerup", finishUnitDrag);
+canvas.addEventListener("pointercancel", finishUnitDrag);
 
 canvas.addEventListener("keydown", (event) => {
   const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1;

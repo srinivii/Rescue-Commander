@@ -368,7 +368,7 @@ h1 {
   min-height: 400px;
   display: block;
   cursor: crosshair;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .map-compass {

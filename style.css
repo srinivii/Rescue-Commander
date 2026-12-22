@@ -366,6 +366,8 @@ h1 {
   height: 100%;
   min-height: 400px;
   display: block;
+  cursor: crosshair;
+  touch-action: manipulation;
 }
 
 .map-compass {
@@ -525,6 +527,26 @@ h1 {
   font-size: 9px;
   font-weight: 700;
   text-align: center;
+}
+
+.priority-pill[data-severity="HIGH"] {
+  border-color: rgb(244 189 99 / 28%);
+  background: rgb(244 189 99 / 10%);
+  color: var(--amber);
+}
+
+.incident-priority[data-severity="HIGH"] {
+  border-color: rgb(244 189 99 / 20%);
+  background: linear-gradient(135deg, rgb(244 189 99 / 9%), rgb(244 189 99 / 3%));
+}
+
+.incident-priority[data-severity="HIGH"] strong {
+  color: var(--amber);
+}
+
+.incident-priority[data-severity="HIGH"] strong span {
+  background: var(--amber);
+  box-shadow: 0 0 10px rgb(244 189 99 / 55%);
 }
 
 .report-copy {

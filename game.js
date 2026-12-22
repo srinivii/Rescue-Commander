@@ -39,6 +39,8 @@ const incidents = [
     grid: "North River District · Grid 04-NR",
     peopleAtRisk: "24",
     openRequests: "06",
+    requiredTeamTypes: ["DISASTER", "MEDICAL"],
+    suitableTeamTypes: ["DISASTER", "MEDICAL"],
     conditionLabel: "WATER LEVEL",
     conditionValue: "RISING",
     requirements: ["Swift-water rescue", "Evacuation boat", "Medical support"],
@@ -62,6 +64,8 @@ const incidents = [
     grid: "North River District · Grid 03-NW",
     peopleAtRisk: "02",
     openRequests: "01",
+    requiredTeamTypes: ["DISASTER"],
+    suitableTeamTypes: ["DISASTER", "MEDICAL"],
     conditionLabel: "RIVER LEVEL",
     conditionValue: "HIGH",
     requirements: ["Swift-water team", "Life jackets", "Two-person pickup"],
@@ -85,6 +89,8 @@ const incidents = [
     grid: "North River District · Grid 05-ER",
     peopleAtRisk: "08",
     openRequests: "03",
+    requiredTeamTypes: ["FIRE", "MEDICAL"],
+    suitableTeamTypes: ["FIRE", "MEDICAL", "SEARCH"],
     conditionLabel: "FIRE STATUS",
     conditionValue: "ACTIVE",
     requirements: ["Fire crew", "Thermal search", "Medical standby"],
@@ -108,6 +114,8 @@ const incidents = [
     grid: "Southbank District · Grid 06-SE",
     peopleAtRisk: "06",
     openRequests: "02",
+    requiredTeamTypes: ["MEDICAL"],
+    suitableTeamTypes: ["MEDICAL", "DISASTER"],
     conditionLabel: "ACCESS",
     conditionValue: "FLOODED",
     requirements: ["Ambulance", "Medical team", "Priority transport"],
@@ -131,6 +139,8 @@ const incidents = [
     grid: "North River District · Grid 02-N",
     peopleAtRisk: "05",
     openRequests: "01",
+    requiredTeamTypes: ["DISASTER"],
+    suitableTeamTypes: ["DISASTER", "FIRE", "SEARCH"],
     conditionLabel: "ROAD STATUS",
     conditionValue: "BLOCKED",
     requirements: ["Heavy rescue", "Debris clearance", "Route survey"],
@@ -511,6 +521,19 @@ function getIncident(incidentId) {
   return incident;
 }
 
+function getPriorityQueue() {
+  const priorityOrder = { P1: 0, P2: 1, P3: 2 };
+  return [...incidents].sort((first, second) =>
+    priorityOrder[first.priority] - priorityOrder[second.priority]
+    || Number(second.peopleAtRisk) - Number(first.peopleAtRisk)
+    || Number(second.openRequests) - Number(first.openRequests),
+  );
+}
+
+function isUnitSuitable(unit, incident) {
+  return incident.suitableTeamTypes.includes(unit.teamType);
+}
+
 function setText(selector, text) {
   const element = document.querySelector(selector);
   if (!(element instanceof HTMLElement)) {
@@ -521,6 +544,8 @@ function setText(selector, text) {
 
 function renderDashboard() {
   const selectedIncident = getIncident(selectedIncidentId);
+  const priorityQueue = getPriorityQueue();
+  const selectedRank = priorityQueue.findIndex((incident) => incident.id === selectedIncident.id) + 1;
   setText("#incident-total", `${String(incidents.length).padStart(2, "0")} ACTIVE LOCATIONS`);
   setText("#incident-category", selectedIncident.category);
   setText("#incident-title", selectedIncident.title);
@@ -528,6 +553,7 @@ function renderDashboard() {
   setText("#incident-severity", selectedIncident.severity);
   setText("#incident-code", selectedIncident.code);
   setText("#incident-priority", selectedIncident.priority);
+  setText("#priority-rank", `PRIORITY ${String(selectedRank).padStart(2, "0")} / ${String(priorityQueue.length).padStart(2, "0")}`);
   setText("#incident-report", selectedIncident.report);
   setText("#incident-location", selectedIncident.location);
   setText("#incident-grid", selectedIncident.grid);
@@ -547,6 +573,33 @@ function renderDashboard() {
     return chip;
   }));
   setText("#requirement-count", `${selectedIncident.requirements.length} REQUIRED`);
+
+  const incidentPicker = document.querySelector(".incident-picker");
+  if (!(incidentPicker instanceof HTMLElement)) {
+    throw new Error("The incident priority queue is missing from the command panel.");
+  }
+  const optionsByIncident = new Map(
+    Array.from(incidentPicker.querySelectorAll(".incident-option")).map((option) => {
+      if (!(option instanceof HTMLButtonElement)) {
+        throw new Error("An incident selector must be a button.");
+      }
+      return [option.dataset.incidentId, option];
+    }),
+  );
+  priorityQueue.forEach((incident, index) => {
+    const option = optionsByIncident.get(incident.id);
+    if (!option) {
+      throw new Error(`The priority queue selector for "${incident.id}" is missing.`);
+    }
+
+    const rank = option.querySelector(".option-rank");
+    if (!(rank instanceof HTMLElement)) {
+      throw new Error(`The priority rank for "${incident.id}" is missing.`);
+    }
+    rank.textContent = String(index + 1).padStart(2, "0");
+    option.dataset.priorityRank = String(index + 1);
+    incidentPicker.append(option);
+  });
 
   const priorityCard = document.querySelector(".incident-priority");
   const locationIcon = document.querySelector(".location-icon");
@@ -577,9 +630,42 @@ function renderDashboard() {
     option.classList.toggle("is-selected", incident.id === selectedIncident.id);
     option.dataset.severity = incident.severity;
     option.setAttribute("aria-pressed", String(incident.id === selectedIncident.id));
+    option.setAttribute(
+      "aria-label",
+      `Priority ${option.dataset.priorityRank}, ${incident.priority} ${incident.severity}: ${incident.title}, ${incident.peopleAtRisk} people at risk, ${assignedCount} teams assigned`,
+    );
     count.textContent = `${assignedCount} ${assignedCount === 1 ? "UNIT" : "UNITS"}`;
     priority.textContent = incident.priority;
   });
+
+  const requiredTeamMatch = selectedIncident.requiredTeamTypes.map((teamType) => {
+    const unit = units.find((item) => item.teamType === teamType);
+    if (!unit) {
+      throw new Error(`No response team exists for required team type "${teamType}".`);
+    }
+    const assignedIncident = unit.assignedIncidentId ? getIncident(unit.assignedIncidentId) : null;
+    const assignedHere = assignedIncident?.id === selectedIncident.id;
+    const status = assignedHere
+      ? "IN POSITION"
+      : assignedIncident
+        ? "OTHER CALL"
+        : unit.dispatchable
+          ? "AVAILABLE"
+          : "UNAVAILABLE";
+    return { unit, assignedHere, assignedIncident, status };
+  });
+  const coveredTeamTypes = requiredTeamMatch.filter((match) => match.assignedHere).length;
+  const matchList = document.querySelector("#incident-team-match");
+  if (!(matchList instanceof HTMLElement)) {
+    throw new Error("The required team coverage list is missing from the command panel.");
+  }
+  matchList.replaceChildren(...requiredTeamMatch.map(({ unit, assignedHere, status }) => {
+    const chip = document.createElement("span");
+    chip.className = `team-match-chip${assignedHere ? " is-covered" : ""}`;
+    chip.textContent = `${unit.name} · ${status}`;
+    return chip;
+  }));
+  setText("#response-plan-status", `${coveredTeamTypes} / ${requiredTeamMatch.length} COVERED`);
 
   units.forEach((unit) => {
     const button = document.querySelector(`[data-unit-id="${unit.id}"]`);
@@ -591,13 +677,18 @@ function renderDashboard() {
     const assignedHere = assignedIncident?.id === selectedIncident.id;
     const details = button.querySelector(".team-details small");
     const state = button.querySelector(".team-state");
-    if (!(details instanceof HTMLElement) || !(state instanceof HTMLElement)) {
+    const fit = button.querySelector(".team-fit");
+    if (!(details instanceof HTMLElement) || !(state instanceof HTMLElement) || !(fit instanceof HTMLElement)) {
       throw new Error(`The response team details for "${unit.id}" are incomplete.`);
     }
 
+    const suitable = isUnitSuitable(unit, selectedIncident);
+    const required = selectedIncident.requiredTeamTypes.includes(unit.teamType);
     details.textContent = assignedIncident
       ? `${unit.capabilities.slice(0, 2).join(" · ")} · ${assignedIncident.title}`
       : unit.capabilities.join(" · ");
+    fit.textContent = suitable ? (required ? "REQUIRED MATCH" : "SUITABLE") : "NOT A MATCH";
+    fit.className = `team-fit ${suitable ? (required ? "is-required" : "is-suitable") : "is-mismatch"}`;
     state.textContent = assignedHere
       ? "ASSIGNED"
       : assignedIncident
@@ -619,40 +710,52 @@ function renderDashboard() {
     }
     button.classList.toggle("is-assigned", assignedHere);
     button.classList.toggle("is-unavailable", !unit.dispatchable && !assignedIncident);
+    button.classList.toggle("is-mismatch", !suitable && !assignedHere);
+    button.disabled = !assignedHere && (
+      !suitable
+      || (!unit.dispatchable && !assignedIncident)
+    );
     button.setAttribute("aria-pressed", String(assignedHere));
     button.setAttribute(
       "aria-label",
       assignedHere
         ? `${unit.name}, assigned to ${selectedIncident.title}. Click to unassign.`
-        : assignedIncident
+        : !suitable
+          ? `${unit.name} is not suitable for ${selectedIncident.title}. Suitable team types: ${selectedIncident.suitableTeamTypes.join(", ")}.`
+          : assignedIncident
           ? `${unit.name}, assigned to ${assignedIncident.title}. Click to reassign to ${selectedIncident.title}.`
           : unit.dispatchable
-            ? `${unit.name}, ${unit.availability.toLowerCase()}. Capabilities: ${unit.capabilities.join(", ")}. Click to assign to ${selectedIncident.title}.`
+            ? `${unit.name}, ${unit.availability.toLowerCase()} and suitable for ${selectedIncident.title}. Capabilities: ${unit.capabilities.join(", ")}. Click to assign.`
             : `${unit.name}, currently deployed and unavailable. Capabilities: ${unit.capabilities.join(", ")}.`,
     );
   });
 
   const availableCount = units.filter((unit) => unit.dispatchable && !unit.assignedIncidentId).length;
-  setText("#team-total", `${availableCount} READY / ${units.length}`);
+  setText("#team-total", `${availableCount} DISPATCHABLE / ${units.length}`);
   setText("#assignment-feedback", assignmentFeedback);
 
   const selectedAssignments = units.filter((unit) => unit.assignedIncidentId === selectedIncident.id).length;
   setText(
     "#action-title",
-    selectedAssignments ? "Response teams assigned" : "Assign a response team",
+    coveredTeamTypes === requiredTeamMatch.length
+      ? "Required teams in position"
+      : selectedRank === 1
+        ? "Respond to highest priority"
+        : `Prioritize incident ${String(selectedRank).padStart(2, "0")}`,
   );
   setText(
     "#action-copy",
-    selectedAssignments
-      ? `${selectedAssignments} unit${selectedAssignments === 1 ? "" : "s"} assigned to ${selectedIncident.title}.`
-      : `Click a team to dispatch it to ${selectedIncident.title}.`,
+    coveredTeamTypes === requiredTeamMatch.length
+      ? `${selectedIncident.title} has all required team types assigned.`
+      : `${coveredTeamTypes} of ${requiredTeamMatch.length} required team types covered at this ${selectedIncident.priority} incident. Dispatch a suitable team.`,
   );
 }
 
 function selectIncident(incidentId) {
   const incident = getIncident(incidentId);
   selectedIncidentId = incident.id;
-  assignmentFeedback = `Selected ${incident.title}. Click a team to assign it.`;
+  const rank = getPriorityQueue().findIndex((item) => item.id === incident.id) + 1;
+  assignmentFeedback = `Priority ${String(rank).padStart(2, "0")} · ${incident.priority} · ${incident.title}. Check team matches before dispatch.`;
   renderDashboard();
   drawMap();
 }
@@ -684,6 +787,11 @@ function assignUnit(unitId) {
   }
 
   const selectedIncident = getIncident(selectedIncidentId);
+  if (!isUnitSuitable(unit, selectedIncident)) {
+    assignmentFeedback = `${unit.name} is not a suitable match for ${selectedIncident.title}.`;
+    renderDashboard();
+    return;
+  }
   if (!unit.dispatchable && !unit.assignedIncidentId) {
     assignmentFeedback = `${unit.name} is currently deployed and unavailable for reassignment.`;
     renderDashboard();

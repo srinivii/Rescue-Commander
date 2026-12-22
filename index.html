@@ -106,7 +106,7 @@
               <span class="guide-number">01</span>
               <span class="guide-icon" aria-hidden="true">⌖</span>
               <h2>Assess the incident</h2>
-              <p>Click a map marker or incident card to review its urgency, conditions, and required rescue resources.</p>
+              <p>Incidents are ranked by priority, then people at risk. Review severity and required team types before dispatch.</p>
             </article>
             <article class="guide-card">
               <span class="guide-number">02</span>
@@ -118,7 +118,7 @@
               <span class="guide-number">03</span>
               <span class="guide-icon guide-icon-blue" aria-hidden="true">+</span>
               <h2>Coordinate your teams</h2>
-              <p>Click a team to assign it to the selected incident. Click it again to unassign, or select another call to reassign.</p>
+              <p>Only available teams suited to the selected incident can be assigned. Cover the required team types at the highest-priority calls first.</p>
             </article>
           </div>
           <button class="menu-button play-button info-play" type="button" data-screen="dashboard-screen">
@@ -168,7 +168,7 @@
           <p class="incident-summary" id="incident-summary">Flash flooding reported across the east bank. Rescue teams are coordinating evacuations.</p>
         </div>
         <div class="incident-priority">
-          <span class="priority-label">INCIDENT PRIORITY</span>
+          <span class="priority-label" id="priority-rank">INCIDENT PRIORITY</span>
           <strong><span aria-hidden="true"></span> <span id="incident-severity">CRITICAL</span></strong>
           <small>INCIDENT ID <b id="incident-code">NR-2048</b></small>
         </div>
@@ -211,21 +211,22 @@
               <span class="priority-pill" id="incident-priority">P1</span>
             </div>
             <p class="report-copy" id="incident-report">Flash flooding is moving across the east bank. Rescue requests are active near Mill Road.</p>
-            <div class="incident-picker" role="group" aria-label="Select an emergency location">
+            <p class="queue-guidance">PRIORITY QUEUE <span>Severity first · people at risk break ties</span></p>
+            <div class="incident-picker" role="group" aria-label="Select an emergency location, ranked by priority">
               <button class="incident-option is-selected" type="button" data-incident-id="eastbank-flood" aria-pressed="true">
-                <span class="option-code">01 <i></i> FLOOD <b>P1</b></span><strong>EASTBANK</strong><small data-incident-count="eastbank-flood">0 UNITS</small>
+                <span class="option-code"><span class="option-rank">01</span><i></i> FLOOD <b>P1</b></span><strong>EASTBANK</strong><small data-incident-count="eastbank-flood">0 UNITS</small>
               </button>
               <button class="incident-option" type="button" data-incident-id="riverside-distress" aria-pressed="false">
-                <span class="option-code">02 <i></i> WATER <b>P2</b></span><strong>RIVERSIDE</strong><small data-incident-count="riverside-distress">0 UNITS</small>
+                <span class="option-code"><span class="option-rank">02</span><i></i> WATER <b>P2</b></span><strong>RIVERSIDE</strong><small data-incident-count="riverside-distress">0 UNITS</small>
               </button>
               <button class="incident-option" type="button" data-incident-id="mill-road-fire" aria-pressed="false">
-                <span class="option-code">03 <i></i> FIRE <b>P1</b></span><strong>MILL ROAD</strong><small data-incident-count="mill-road-fire">0 UNITS</small>
+                <span class="option-code"><span class="option-rank">03</span><i></i> FIRE <b>P1</b></span><strong>MILL ROAD</strong><small data-incident-count="mill-road-fire">0 UNITS</small>
               </button>
               <button class="incident-option" type="button" data-incident-id="south-clinic-evacuation" aria-pressed="false">
-                <span class="option-code">04 <i></i> MED <b>P2</b></span><strong>SOUTH CLINIC</strong><small data-incident-count="south-clinic-evacuation">0 UNITS</small>
+                <span class="option-code"><span class="option-rank">04</span><i></i> MED <b>P2</b></span><strong>SOUTH CLINIC</strong><small data-incident-count="south-clinic-evacuation">0 UNITS</small>
               </button>
               <button class="incident-option" type="button" data-incident-id="north-access-collapse" aria-pressed="false">
-                <span class="option-code">05 <i></i> ROAD <b>P3</b></span><strong>NORTH ACCESS</strong><small data-incident-count="north-access-collapse">0 UNITS</small>
+                <span class="option-code"><span class="option-rank">05</span><i></i> ROAD <b>P3</b></span><strong>NORTH ACCESS</strong><small data-incident-count="north-access-collapse">0 UNITS</small>
               </button>
             </div>
             <div class="report-location"><span class="location-icon" aria-hidden="true">⌖</span><span><strong id="incident-location">Eastbank &amp; Mill Road</strong><small id="incident-grid">North River District · Grid 04-NR</small></span></div>
@@ -237,6 +238,10 @@
             <div class="incident-requirements">
               <div class="requirements-heading"><span>RESCUE REQUIREMENTS</span><strong id="requirement-count">3 REQUIRED</strong></div>
               <div class="requirement-list" id="incident-requirements"></div>
+              <div class="response-plan">
+                <div class="requirements-heading"><span>REQUIRED TEAM COVERAGE</span><strong id="response-plan-status">0 / 0 ASSIGNED</strong></div>
+                <div class="team-match-list" id="incident-team-match"></div>
+              </div>
             </div>
           </section>
 
@@ -250,28 +255,28 @@
               <li>
                 <button class="team-row" type="button" data-unit-id="medical-team" aria-pressed="false">
                   <span class="team-avatar avatar-teal" aria-hidden="true">M</span>
-                  <span class="team-details"><strong>Medical Team</strong><small>Triage · Stabilization · Medical transport</small></span>
+                  <span class="team-details"><strong>Medical Team</strong><small>Triage · Stabilization · Medical transport</small><span class="team-fit"></span></span>
                   <span class="team-state state-ready">AVAILABLE</span>
                 </button>
               </li>
               <li>
                 <button class="team-row" type="button" data-unit-id="fire-rescue-team" aria-pressed="false">
                   <span class="team-avatar avatar-red" aria-hidden="true">F</span>
-                  <span class="team-details"><strong>Fire Rescue Team</strong><small>Fire suppression · Extrication · Hazard control</small></span>
+                  <span class="team-details"><strong>Fire Rescue Team</strong><small>Fire suppression · Extrication · Hazard control</small><span class="team-fit"></span></span>
                   <span class="team-state state-enroute">STAGED</span>
                 </button>
               </li>
               <li>
                 <button class="team-row" type="button" data-unit-id="disaster-response-team" aria-pressed="false">
                   <span class="team-avatar avatar-amber" aria-hidden="true">D</span>
-                  <span class="team-details"><strong>Disaster Response Team</strong><small>Debris clearance · Route restoration · Logistics</small></span>
+                  <span class="team-details"><strong>Disaster Response Team</strong><small>Debris clearance · Route restoration · Logistics</small><span class="team-fit"></span></span>
                   <span class="team-state state-limited">ON CALL</span>
                 </button>
               </li>
               <li>
                 <button class="team-row" type="button" data-unit-id="search-rescue-team" aria-pressed="false">
                   <span class="team-avatar avatar-blue" aria-hidden="true">S</span>
-                  <span class="team-details"><strong>Search &amp; Rescue Team</strong><small>Thermal search · Technical rescue · Tracking</small></span>
+                  <span class="team-details"><strong>Search &amp; Rescue Team</strong><small>Thermal search · Technical rescue · Tracking</small><span class="team-fit"></span></span>
                   <span class="team-state state-deployed">DEPLOYED</span>
                 </button>
               </li>

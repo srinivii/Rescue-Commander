@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <title>Rescue Commander</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Rescue Commander home">
+          <span class="brand-mark" aria-hidden="true">RC</span>
+          <span class="brand-name">RESCUE <strong>COMMANDER</strong></span>
+        </a>
+        <div class="mission-status" aria-label="Mission status">
+          <span class="status-indicator" aria-hidden="true"></span>
+          <span>MISSION ACTIVE</span>
+        </div>
+        <div class="turn-counter">TURN <strong>01</strong></div>
+      </header>
+
+      <section class="mission-heading" aria-labelledby="mission-title">
+        <div>
+          <p class="eyebrow">OPERATION 01 <span aria-hidden="true">/</span> TRAINING GROUNDS</p>
+          <h1 id="mission-title">Establish a foothold</h1>
+        </div>
+        <p class="mission-brief">Survey the area and prepare your response team.</p>
+      </section>
+
+      <section class="game-layout" aria-label="Mission command">
+        <div class="map-frame">
+          <div class="map-toolbar">
+            <span><span class="live-dot" aria-hidden="true"></span> FIELD MAP</span>
+            <span class="map-coordinates">SECTOR A1</span>
+          </div>
+          <div class="map-viewport">
+            <canvas id="game-canvas" aria-label="Tactical map grid">
+              Your browser does not support the canvas element.
+            </canvas>
+          </div>
+          <div class="map-footer">
+            <span>AREA STATUS <strong>UNSCOUTED</strong></span>
+            <span>MAP SCALE <strong>1:1</strong></span>
+          </div>
+        </div>
+
+        <aside class="command-panel" aria-labelledby="command-title">
+          <div class="panel-heading">
+            <p class="eyebrow">COMMAND</p>
+            <h2 id="command-title">Mission overview</h2>
+          </div>
+          <div class="panel-section">
+            <p class="section-label">PRIMARY OBJECTIVE</p>
+            <p class="objective"><span class="objective-icon" aria-hidden="true">01</span> Secure the landing zone</p>
+          </div>
+          <div class="panel-section">
+            <p class="section-label">RESPONSE TEAM</p>
+            <div class="team-status">
+              <span class="team-icon" aria-hidden="true">+</span>
+              <span><strong>Rescue unit</strong><small>Awaiting deployment</small></span>
+              <span class="unit-count">—</span>
+            </div>
+          </div>
+          <div class="panel-section intel">
+            <p class="section-label">FIELD INTEL</p>
+            <p>Mission data will appear here as your team explores the area.</p>
+          </div>
+          <div class="panel-tip"><span aria-hidden="true">i</span> Select a map tile to inspect the area.</div>
+        </aside>
+      </section>
+
+      <footer class="bottom-bar">
+        <span>RESCUE COMMANDER <span class="footer-divider">/</span> FIELD OPERATIONS</span>
+        <span>ALL UNITS STANDING BY</span>
+      </footer>
+    </main>
+  </body>
+</html>

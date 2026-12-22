@@ -241,3 +241,53 @@ function drawMap() {
 const resizeObserver = new ResizeObserver(drawMap);
 resizeObserver.observe(canvas);
 drawMap();
+
+const appScreens = Array.from(document.querySelectorAll(".app-screen"));
+let activeScreen = appScreens.find((screen) => screen.classList.contains("is-active"));
+
+if (!activeScreen) {
+  throw new Error("The application needs an active screen to start.");
+}
+
+appScreens.forEach((screen) => {
+  const isActive = screen === activeScreen;
+  screen.inert = !isActive;
+  screen.setAttribute("aria-hidden", String(!isActive));
+});
+
+function navigateTo(screenId) {
+  const nextScreen = document.getElementById(screenId);
+
+  if (!(nextScreen instanceof HTMLElement) || !nextScreen.classList.contains("app-screen")) {
+    throw new Error(`The requested screen "${screenId}" does not exist.`);
+  }
+
+  if (nextScreen === activeScreen) {
+    return;
+  }
+
+  activeScreen.classList.remove("is-active");
+  activeScreen.inert = true;
+  activeScreen.setAttribute("aria-hidden", "true");
+
+  nextScreen.inert = false;
+  nextScreen.setAttribute("aria-hidden", "false");
+  nextScreen.classList.add("is-active");
+  activeScreen = nextScreen;
+
+  const heading = activeScreen.querySelector("h1");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
+document.querySelectorAll("[data-screen]").forEach((button) => {
+  button.addEventListener("click", () => navigateTo(button.dataset.screen));
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && activeScreen.id !== "menu-screen") {
+    navigateTo("menu-screen");
+  }
+});
